@@ -808,7 +808,7 @@ function buildQuote(JSZip, order, discPct, today) {
           var it = items[i], unit = Math.round(it.list * rate), sum = unit * it.qty;
           total += sum;
           sheet = setCell(sheet, "C" + r, { t: "str", v: it.title }, titleStyle);
-          sheet = setCell(sheet, "P" + r, { t: "str", v: "권" });
+          sheet = setCell(sheet, "P" + r, { t: "str", v: "원" });
           sheet = setCell(sheet, "R" + r, { t: "num", v: it.qty }, i < QUOTE_MAX_ITEMS - 1 ? "32" : undefined);
           sheet = setCell(sheet, "S" + r, { t: "num", v: unit });
           sheet = setCell(sheet, "Z" + r, { t: "f", f: "S" + r + "*R" + r, v: sum });
