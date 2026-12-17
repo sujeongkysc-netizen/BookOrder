@@ -69,6 +69,11 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;white-space:nowrap}
 th,td{padding:9px 12px;border-bottom:1px solid var(--bd);text-align:left}
 th{color:var(--mut);font-weight:600;background:var(--bg)}
 td.wr{white-space:normal;min-width:220px}
+.shp{display:flex;align-items:center;gap:8px}
+.shp input{width:20px;height:20px;padding:0;accent-color:var(--ok);cursor:pointer}
+.shp small{color:var(--mut);font-size:.75rem}
+tr.done td{background:var(--soft)}
+.flt{max-width:150px;width:auto;padding:9px 10px}
 .del{padding:4px 9px;background:transparent;color:var(--err);border:1px solid var(--bd);font-weight:500}
 .empty{padding:24px;text-align:center;color:var(--mut)}
 </style>
@@ -90,6 +95,17 @@ td.wr{white-space:normal;min-width:220px}
       alter table public.orders
         add column if not exists total integer not null default 0
         check (total >= 0 and total <= 100000000);
+
+   ■ 발송 완료 체크용 DB 변경 (Supabase SQL Editor 에서 1회 실행) — 관리자 화면의 "발송완료" 칸에 필요
+      alter table public.orders add column if not exists shipped boolean not null default false;
+      alter table public.orders add column if not exists shipped_at timestamptz;
+      grant update (shipped, shipped_at) on public.orders to authenticated;
+      drop policy if exists "admin can update" on public.orders;
+      create policy "admin can update" on public.orders for update to authenticated
+        using ((auth.jwt() ->> 'email') = '관리자이메일') with check ((auth.jwt() ->> 'email') = '관리자이메일');
+      drop policy if exists "anyone can insert" on public.orders;
+      create policy "anyone can insert" on public.orders for insert to anon, authenticated
+        with check (shipped = false and shipped_at is null);
 
    ■ 도서 목록은 아래 BOOKS 배열에서 수정합니다.
    ===================================================================== */
@@ -679,6 +695,7 @@ function renderAdmin() {
 
   var rows = [];
   var q = "";
+  var fv = "all";
 
   var count = el("strong", { text: "불러오는 중…" });
   var search = el("input", { type: "search", placeholder: "도서·이름·전화·주소 검색" });
@@ -687,7 +704,11 @@ function renderAdmin() {
   var msg = el("div", { class: "msg" });
   var tw = el("div", { class: "tw" });
 
-  var bar = el("div", { class: "bar" }, [count, search, el("span", { class: "sp" }), dlBtn, outBtn]);
+  var flt = el("select", { class: "flt", "aria-label": "발송 상태 필터" });
+  [["all", "전체"], ["todo", "미발송"], ["done", "발송완료"]].forEach(function (o) {
+    flt.appendChild(el("option", { value: o[0], text: o[1] }));
+  });
+  var bar = el("div", { class: "bar" }, [count, search, flt, el("span", { class: "sp" }), dlBtn, outBtn]);
   app.appendChild(el("h1", { text: "주문 현황" }));
   app.appendChild(bar);
   app.appendChild(tw);
@@ -697,8 +718,10 @@ function renderAdmin() {
 
   function visibleRows() {
     var s = q.toLowerCase();
-    if (!s) return rows;
     return rows.filter(function (r) {
+      if (fv === "todo" && r.shipped) return false;
+      if (fv === "done" && !r.shipped) return false;
+      if (!s) return true;
       return FIELDS.some(function (f) {
         return String(r[f.key] || "").toLowerCase().indexOf(s) > -1;
       });
@@ -709,7 +732,8 @@ function renderAdmin() {
     var list = visibleRows();
     var sum = 0;
     list.forEach(function (r) { sum += Number(r.total || 0); });
-    count.textContent = "총 " + rows.length + "건" + (list.length !== rows.length ? " (검색 " + list.length + "건)" : "") + " · 합계 " + money(sum);
+    var nDone = rows.filter(function (r) { return r.shipped; }).length;
+    count.textContent = "총 " + rows.length + "건 (발송완료 " + nDone + " · 미발송 " + (rows.length - nDone) + ")" + (list.length !== rows.length ? " · 표시 " + list.length + "건" : "") + " · 합계 " + money(sum);
     tw.textContent = "";
     if (!list.length) {
       tw.appendChild(el("div", { class: "empty", text: "접수된 내역이 없습니다." }));
@@ -717,7 +741,7 @@ function renderAdmin() {
     }
 
     var tr = el("tr");
-    ["#", "접수시각"].concat(FIELDS.map(function (f) { return f.label; })).concat([""]).forEach(function (h) {
+    ["#", "발송완료", "접수시각"].concat(FIELDS.map(function (f) { return f.label; })).concat([""]).forEach(function (h) {
       tr.appendChild(el("th", { text: h }));
     });
     var table = el("table");
@@ -726,7 +750,40 @@ function renderAdmin() {
     var tb = el("tbody");
     list.forEach(function (r, i) {
       var row = el("tr");
+      if (r.shipped) row.className = "done";
       row.appendChild(el("td", { text: String(i + 1) }));
+
+      var chk = el("input", { type: "checkbox", "aria-label": (r.name || "") + " 발송 완료" });
+      chk.checked = !!r.shipped;
+      chk.onchange = function () {
+        var on = chk.checked;
+        var patch = { shipped: on, shipped_at: on ? new Date().toISOString() : null };
+        chk.disabled = true;
+        var hh = baseHeaders(true);
+        hh["Prefer"] = "return=minimal";
+        fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?id=eq." + encodeURIComponent(r.id), {
+          method: "PATCH",
+          headers: hh,
+          body: JSON.stringify(patch)
+        }).then(function (res) {
+          if (res.status === 401) { logout(); return; }
+          if (!res.ok) throw new Error("update failed");
+          r.shipped = on;
+          r.shipped_at = patch.shipped_at;
+          msg.className = "msg ok";
+          msg.textContent = (r.name || "") + " 님 주문을 " + (on ? "발송완료" : "미발송") + "로 표시했습니다.";
+          draw();
+        }).catch(function () {
+          chk.checked = !on;
+          chk.disabled = false;
+          msg.className = "msg err";
+          msg.textContent = "발송 상태를 저장하지 못했습니다. (Supabase에 shipped 컬럼과 수정 권한 SQL이 적용되었는지 확인해 주세요.)";
+        });
+      };
+      var shp = el("div", { class: "shp" }, [chk]);
+      if (r.shipped && r.shipped_at) shp.appendChild(el("small", { text: fmtDate(r.shipped_at) }));
+      row.appendChild(el("td", {}, [shp]));
+
       row.appendChild(el("td", { text: fmtDate(r.created_at) }));
       FIELDS.forEach(function (f) {
         var wide = (f.key === "addr" || f.key === "books" || f.type === "area");
@@ -756,6 +813,7 @@ function renderAdmin() {
   }
 
   search.oninput = function () { q = search.value.trim(); draw(); };
+  flt.onchange = function () { fv = flt.value; draw(); };
   outBtn.onclick = logout;
 
   dlBtn.onclick = function () {
@@ -770,9 +828,9 @@ function renderAdmin() {
       msg.textContent = "엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
       return;
     }
-    var aoa = [["접수시각"].concat(FIELDS.map(function (f) { return f.type === "money" ? f.label + "(원)" : f.label; }))];
+    var aoa = [["접수시각", "발송여부", "발송일시"].concat(FIELDS.map(function (f) { return f.type === "money" ? f.label + "(원)" : f.label; }))];
     list.forEach(function (r) {
-      aoa.push([fmtDate(r.created_at)].concat(FIELDS.map(function (f) {
+      aoa.push([fmtDate(r.created_at), r.shipped ? "발송완료" : "미발송", r.shipped && r.shipped_at ? fmtDate(r.shipped_at) : ""].concat(FIELDS.map(function (f) {
         return f.type === "money" ? Number(r[f.key] || 0) : String(r[f.key] || "");
       })));
     });
