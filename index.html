@@ -828,11 +828,10 @@ function renderAdmin() {
       msg.textContent = "엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
       return;
     }
-    var aoa = [["접수시각", "발송여부", "발송일시"].concat(FIELDS.map(function (f) { return f.type === "money" ? f.label + "(원)" : f.label; }))];
+    var aoa = [["이름", "전화번호", "주소", "주문 도서"]];
     list.forEach(function (r) {
-      aoa.push([fmtDate(r.created_at), r.shipped ? "발송완료" : "미발송", r.shipped && r.shipped_at ? fmtDate(r.shipped_at) : ""].concat(FIELDS.map(function (f) {
-        return f.type === "money" ? Number(r[f.key] || 0) : String(r[f.key] || "");
-      })));
+      var addr = ((r.zip ? "(" + r.zip + ") " : "") + (r.addr || "") + (r.addr2 ? " " + r.addr2 : "")).trim();
+      aoa.push([String(r.name || ""), String(r.phone || ""), addr, String(r.books || "")]);
     });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = aoa[0].map(function (h, c) {
