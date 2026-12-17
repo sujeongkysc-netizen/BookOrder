@@ -741,7 +741,7 @@ function renderAdmin() {
     }
 
     var tr = el("tr");
-    ["#", "발송완료", "접수시각"].concat(FIELDS.map(function (f) { return f.label; })).concat([""]).forEach(function (h) {
+    ["#", "발송완료", "접수시각", "이름", "전화번호", "주소", "주문 도서", "총 금액", "배송 요청사항", ""].forEach(function (h) {
       tr.appendChild(el("th", { text: h }));
     });
     var table = el("table");
@@ -785,10 +785,13 @@ function renderAdmin() {
       row.appendChild(el("td", {}, [shp]));
 
       row.appendChild(el("td", { text: fmtDate(r.created_at) }));
-      FIELDS.forEach(function (f) {
-        var wide = (f.key === "addr" || f.key === "books" || f.type === "area");
-        row.appendChild(el("td", { class: wide ? "wr" : "", text: cellText(f, r) }));
-      });
+      var fullAddr = ((r.addr || "") + (r.addr2 ? " " + r.addr2 : "")).trim();
+      row.appendChild(el("td", { text: String(r.name || "") }));
+      row.appendChild(el("td", { text: String(r.phone || "") }));
+      row.appendChild(el("td", { class: "wr", text: fullAddr }));
+      row.appendChild(el("td", { class: "wr", text: String(r.books || "") }));
+      row.appendChild(el("td", { text: money(r.total) }));
+      row.appendChild(el("td", { class: "wr", text: String(r.memo || "") }));
       var del = el("button", { class: "del", text: "삭제" });
       del.onclick = function () {
         if (!confirm(r.name + " 님의 주문을 삭제할까요?")) return;
