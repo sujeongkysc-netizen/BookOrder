@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>배송 정보 입력</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c1f24;--mut:#6b7280;--bd:#dfe3e8;--ac:#2563eb;--act:#fff;--err:#dc2626;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceef1;--mut:#9aa3af;--bd:#333943;--ac:#5b8def;--act:#0b0f17;--err:#f87171;--ok:#4ade80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:24px 16px 48px}
+.wrap.wide{max-width:1100px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px;font-size:.95rem}
+label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+label i{color:var(--err);font-style:normal}
+input,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+textarea{min-height:70px;resize:vertical}
+button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:11px 16px;background:var(--ac);color:var(--act);font-weight:600}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.5;cursor:default}
+.full{width:100%;margin-top:20px;padding:13px}
+.msg{margin-top:12px;font-size:.9rem}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.bar input{max-width:260px}
+.sp{flex:1}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;white-space:nowrap}
+th,td{padding:9px 12px;border-bottom:1px solid var(--bd);text-align:left}
+th{color:var(--mut);font-weight:600;background:var(--bg)}
+td.wr{white-space:normal;min-width:220px}
+.del{padding:4px 9px;background:transparent;color:var(--err);border:1px solid var(--bd);font-weight:500}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:12px;font-size:.8rem}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* =====================================================================
+   배송 정보 수집 웹 애플리케이션 (단일 파일)
+
+   ■ 동작 방식
+   - 일반 사용자 : 이 페이지를 열어 로그인 없이 정보만 입력 → 제출
+   - 관리자     : 주소 끝에 #admin 을 붙여 접속 → 비밀번호 입력 → 목록/검색/삭제/엑셀 다운로드
+   - 데이터는 Supabase(무료 DB)에 저장됩니다. 보안은 DB의 RLS 정책이 담당하므로
+     이 파일이 공개되어도 일반 사용자는 저장된 정보를 읽을 수 없습니다.
+
+   ■ 설정 순서 (최초 1회)
+   1) https://supabase.com 에서 무료 프로젝트 생성
+   2) 좌측 SQL Editor 에서 아래 SQL 실행 (ADMIN_EMAIL 부분을 본인 이메일로 바꿔서)
+
+      create table public.orders (
+        id uuid primary key default gen_random_uuid(),
+        created_at timestamptz not null default now(),
+        name  text not null check (char_length(name)  between 1 and 100),
+        phone text not null check (char_length(phone) between 9 and 20),
+        zip   text not null default '' check (char_length(zip)   <= 20),
+        addr  text not null check (char_length(addr)  between 1 and 300),
+        addr2 text not null default '' check (char_length(addr2) <= 300),
+        memo  text not null default '' check (char_length(memo)  <= 500)
+      );
+      alter table public.orders enable row level security;
+      create policy "anyone can insert" on public.orders
+        for insert to anon, authenticated with check (true);
+      create policy "admin can read" on public.orders
+        for select to authenticated using ((auth.jwt() ->> 'email') = 'ADMIN_EMAIL');
+      create policy "admin can delete" on public.orders
+        for delete to authenticated using ((auth.jwt() ->> 'email') = 'ADMIN_EMAIL');
+
+   3) Authentication > Users > Add user : 이메일(위와 동일) + 관리자 비밀번호로 사용자 생성
+      (Auto Confirm User 체크)
+   4) Authentication > Sign In / Providers 에서 "Allow new users to sign up" 을 끄기
+   5) Project Settings > API 에서 Project URL 과 anon public key 를 복사해 아래 CONFIG 에 입력
+   6) 이 파일을 정적 호스팅(GitHub Pages, Netlify, Cloudflare Pages 등)에 올려 링크 공유
+
+   ※ anon key 는 공개되어도 되는 키입니다(권한은 위 RLS 정책으로 제한됨).
+     단, service_role key 는 절대 넣지 마세요.
+   ===================================================================== */
+
+var CONFIG = {
+  SUPABASE_URL: "",        // 예: "https://abcdefgh.supabase.co"
+  SUPABASE_ANON_KEY: "",   // 예: "eyJhbGciOi..."
+  ADMIN_EMAIL: "",         // SQL 정책과 동일한 관리자 이메일
+  TITLE: "배송 정보 입력",
+  DESC: "택배 발송을 위해 아래 정보를 입력해 주세요."
+};
+
+/* 수집 항목 (DB 컬럼명과 key 가 같아야 합니다) */
+var FIELDS = [
+  { key: "name",  label: "이름",          req: true,  type: "text", ph: "홍길동", max: 100 },
+  { key: "phone", label: "전화번호",      req: true,  type: "tel",  ph: "010-1234-5678", max: 20 },
+  { key: "zip",   label: "우편번호",      req: false, type: "text", ph: "06236", max: 20 },
+  { key: "addr",  label: "주소",          req: true,  type: "text", ph: "서울특별시 강남구 테헤란로 123", max: 300 },
+  { key: "addr2", label: "상세주소",      req: false, type: "text", ph: "101동 1001호", max: 300 },
+  { key: "memo",  label: "배송 요청사항", req: false, type: "area", ph: "부재 시 문 앞에 놓아주세요", max: 500 }
+];
+
+var app = document.getElementById("app");
+var TOKEN_KEY = "ship_admin_token";
+
+/* ---------- 공통 유틸 ---------- */
+function el(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  var k;
+  attrs = attrs || {};
+  for (k in attrs) {
+    if (k === "text") e.textContent = attrs[k];
+    else if (k.indexOf("on") === 0) e[k] = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  (kids || []).forEach(function (c) { e.appendChild(c); });
+  return e;
+}
+
+function isConfigured() {
+  return !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && CONFIG.ADMIN_EMAIL);
+}
+
+function formatPhone(v) {
+  var d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length < 4) return d;
+  if (d.length < 8) return d.slice(0, 3) + "-" + d.slice(3);
+  if (d.length < 11) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+  return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+}
+
+function getToken() {
+  try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
+}
+function setToken(t) {
+  try {
+    if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY);
+  } catch (e) {}
+}
+
+function baseHeaders(withToken) {
+  var h = {
+    "apikey": CONFIG.SUPABASE_ANON_KEY,
+    "Content-Type": "application/json"
+  };
+  if (withToken) {
+    h["Authorization"] = "Bearer " + getToken();
+  } else if (CONFIG.SUPABASE_ANON_KEY.indexOf("sb_") !== 0) {
+    /* 구형 anon 키(eyJ...)는 JWT 이므로 Authorization 에도 함께 보냄. 신형 sb_publishable 키는 apikey 헤더만 사용 */
+    h["Authorization"] = "Bearer " + CONFIG.SUPABASE_ANON_KEY;
+  }
+  return h;
+}
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+function fmtDate(iso) {
+  var d = new Date(iso);
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " +
+         pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+
+/* ---------- 설정 안내 화면 ---------- */
+function renderSetup() {
+  app.className = "wrap";
+  app.textContent = "";
+  app.appendChild(el("div", { class: "card" }, [
+    el("h1", { text: "초기 설정이 필요합니다" }),
+    el("p", { class: "sub", text: "index.html 상단의 CONFIG 에 SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL 을 입력해 주세요. 자세한 순서는 파일 상단 주석에 있습니다." })
+  ]));
+}
+
+/* ---------- 입력 페이지 ---------- */
+function renderForm() {
+  app.className = "wrap";
+  app.textContent = "";
+  var card = el("div", { class: "card" });
+  card.appendChild(el("h1", { text: CONFIG.TITLE }));
+  card.appendChild(el("p", { class: "sub", text: CONFIG.DESC }));
+
+  var inputs = {};
+  FIELDS.forEach(function (f) {
+    var lab = el("label", { text: f.label });
+    if (f.req) lab.appendChild(el("i", { text: " *" }));
+    var inp = el(f.type === "area" ? "textarea" : "input", { placeholder: f.ph || "", maxlength: String(f.max || 300) });
+    if (f.type === "tel") {
+      inp.type = "tel";
+      inp.setAttribute("inputmode", "numeric");
+      inp.oninput = function () { inp.value = formatPhone(inp.value); };
+    }
+    inputs[f.key] = inp;
+    card.appendChild(lab);
+    card.appendChild(inp);
+  });
+
+  var msg = el("div", { class: "msg" });
+  var btn = el("button", { class: "full", text: "제출하기" });
+
+  btn.onclick = function () {
+    var data = {};
+    var i, f, v;
+    for (i = 0; i < FIELDS.length; i++) {
+      f = FIELDS[i];
+      v = inputs[f.key].value.trim();
+      if (f.req && !v) {
+        msg.className = "msg err";
+        msg.textContent = f.label + "을(를) 입력해 주세요.";
+        inputs[f.key].focus();
+        return;
+      }
+      data[f.key] = v;
+    }
+    if (data.phone.replace(/\D/g, "").length < 9) {
+      msg.className = "msg err";
+      msg.textContent = "전화번호를 정확히 입력해 주세요.";
+      inputs.phone.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    msg.className = "msg";
+    msg.textContent = "제출 중…";
+
+    var headers = baseHeaders(false);
+    headers["Prefer"] = "return=minimal";
+
+    fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders", {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify(data)
+    }).then(function (res) {
+      if (!res.ok) throw new Error("submit failed");
+      renderDone();
+    }).catch(function () {
+      btn.disabled = false;
+      msg.className = "msg err";
+      msg.textContent = "제출에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+    });
+  };
+
+  card.appendChild(btn);
+  card.appendChild(msg);
+  app.appendChild(card);
+}
+
+function renderDone() {
+  app.textContent = "";
+  app.appendChild(el("div", { class: "card" }, [
+    el("h1", { text: "제출이 완료되었습니다 ✅" }),
+    el("p", { class: "sub", text: "입력해 주신 정보가 접수되었습니다. 감사합니다." }),
+    el("button", { class: "ghost", text: "다른 정보 추가 입력", onclick: renderForm })
+  ]));
+}
+
+/* ---------- 관리자: 로그인 ---------- */
+function renderLogin() {
+  app.className = "wrap";
+  app.textContent = "";
+  var pw = el("input", { type: "password", autocomplete: "current-password" });
+  var msg = el("div", { class: "msg err" });
+  var btn = el("button", { class: "full", text: "로그인" });
+
+  function submit() {
+    if (!pw.value) { msg.textContent = "비밀번호를 입력해 주세요."; return; }
+    btn.disabled = true;
+    msg.textContent = "";
+    fetch(CONFIG.SUPABASE_URL + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { "apikey": CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: CONFIG.ADMIN_EMAIL, password: pw.value })
+    }).then(function (res) {
+      return res.json().then(function (j) { return { ok: res.ok, j: j }; });
+    }).then(function (r) {
+      if (!r.ok || !r.j.access_token) throw new Error("login failed");
+      setToken(r.j.access_token);
+      renderAdmin();
+    }).catch(function () {
+      btn.disabled = false;
+      msg.textContent = "비밀번호가 올바르지 않습니다.";
+      pw.value = "";
+      pw.focus();
+    });
+  }
+
+  btn.onclick = submit;
+  pw.onkeydown = function (e) { if (e.key === "Enter") submit(); };
+
+  var card = el("div", { class: "card" }, [
+    el("h1", { text: "관리자 로그인" }),
+    el("label", { text: "비밀번호" }),
+    pw, btn, msg,
+    el("div", { class: "msg" }, [el("a", { href: "#", text: "← 입력 페이지로", style: "color:var(--ac)" })])
+  ]);
+  app.appendChild(card);
+  pw.focus();
+}
+
+/* ---------- 관리자: 목록 ---------- */
+function renderAdmin() {
+  if (!getToken()) { renderLogin(); return; }
+
+  app.className = "wrap wide";
+  app.textContent = "";
+
+  var rows = [];
+  var q = "";
+
+  var count = el("strong", { text: "불러오는 중…" });
+  var search = el("input", { type: "search", placeholder: "이름·전화·주소 검색" });
+  var dlBtn = el("button", { text: "엑셀 다운로드" });
+  var outBtn = el("button", { class: "ghost", text: "로그아웃" });
+  var msg = el("div", { class: "msg" });
+  var tw = el("div", { class: "tw" });
+
+  var bar = el("div", { class: "bar" }, [count, search, el("span", { class: "sp" }), dlBtn, outBtn]);
+  app.appendChild(el("h1", { text: "접수 현황" }));
+  app.appendChild(bar);
+  app.appendChild(tw);
+  app.appendChild(msg);
+
+  function logout() { setToken(""); renderLogin(); }
+
+  function visibleRows() {
+    var s = q.toLowerCase();
+    if (!s) return rows;
+    return rows.filter(function (r) {
+      return FIELDS.some(function (f) {
+        return String(r[f.key] || "").toLowerCase().indexOf(s) > -1;
+      });
+    });
+  }
+
+  function draw() {
+    var list = visibleRows();
+    count.textContent = "총 " + rows.length + "건" + (list.length !== rows.length ? " (검색 " + list.length + "건)" : "");
+    tw.textContent = "";
+    if (!list.length) {
+      tw.appendChild(el("div", { class: "empty", text: "접수된 내역이 없습니다." }));
+      return;
+    }
+
+    var tr = el("tr");
+    ["#", "접수시각"].concat(FIELDS.map(function (f) { return f.label; })).concat([""]).forEach(function (h) {
+      tr.appendChild(el("th", { text: h }));
+    });
+    var table = el("table");
+    table.appendChild(el("thead", {}, [tr]));
+
+    var tb = el("tbody");
+    list.forEach(function (r, i) {
+      var row = el("tr");
+      row.appendChild(el("td", { text: String(i + 1) }));
+      row.appendChild(el("td", { text: fmtDate(r.created_at) }));
+      FIELDS.forEach(function (f) {
+        row.appendChild(el("td", { class: (f.key === "addr" || f.type === "area") ? "wr" : "", text: String(r[f.key] || "") }));
+      });
+      var del = el("button", { class: "del", text: "삭제" });
+      del.onclick = function () {
+        if (!confirm(r.name + " 님의 정보를 삭제할까요?")) return;
+        fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?id=eq." + encodeURIComponent(r.id), {
+          method: "DELETE",
+          headers: baseHeaders(true)
+        }).then(function (res) {
+          if (res.status === 401) { logout(); return; }
+          if (!res.ok) throw new Error("delete failed");
+          rows = rows.filter(function (x) { return x.id !== r.id; });
+          draw();
+        }).catch(function () {
+          msg.className = "msg err";
+          msg.textContent = "삭제에 실패했습니다.";
+        });
+      };
+      row.appendChild(el("td", {}, [del]));
+      tb.appendChild(row);
+    });
+    table.appendChild(tb);
+    tw.appendChild(table);
+  }
+
+  search.oninput = function () { q = search.value.trim(); draw(); };
+  outBtn.onclick = logout;
+
+  dlBtn.onclick = function () {
+    var list = visibleRows();
+    if (!list.length) {
+      msg.className = "msg err";
+      msg.textContent = "내보낼 데이터가 없습니다.";
+      return;
+    }
+    if (typeof XLSX === "undefined") {
+      msg.className = "msg err";
+      msg.textContent = "엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
+      return;
+    }
+    var aoa = [["접수시각"].concat(FIELDS.map(function (f) { return f.label; }))];
+    list.forEach(function (r) {
+      aoa.push([fmtDate(r.created_at)].concat(FIELDS.map(function (f) { return String(r[f.key] || ""); })));
+    });
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = aoa[0].map(function (h, c) {
+      var w = 10;
+      aoa.forEach(function (a) { w = Math.max(w, Math.min(40, String(a[c]).length * 1.6)); });
+      return { wch: w };
+    });
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "배송정보");
+    var d = new Date();
+    var stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    XLSX.writeFile(wb, "배송정보_" + stamp + ".xlsx");
+    msg.className = "msg ok";
+    msg.textContent = "엑셀 파일을 만들었습니다.";
+  };
+
+  fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?select=*&order=created_at.desc", {
+    headers: baseHeaders(true)
+  }).then(function (res) {
+    if (res.status === 401 || res.status === 403) { logout(); return null; }
+    if (!res.ok) throw new Error("load failed");
+    return res.json();
+  }).then(function (data) {
+    if (!data) return;
+    rows = data;
+    draw();
+  }).catch(function () {
+    count.textContent = "불러오기 실패";
+    msg.className = "msg err";
+    msg.textContent = "데이터를 불러오지 못했습니다. 설정(URL/키/정책)을 확인해 주세요.";
+  });
+}
+
+/* ---------- 라우팅 ---------- */
+function route() {
+  if (!isConfigured()) { renderSetup(); return; }
+  if (location.hash === "#admin") renderAdmin();
+  else renderForm();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
