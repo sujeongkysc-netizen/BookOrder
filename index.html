@@ -830,7 +830,7 @@ function renderAdmin() {
     }
     var aoa = [["이름", "전화번호", "주소", "주문 도서"]];
     list.forEach(function (r) {
-      var addr = ((r.zip ? "(" + r.zip + ") " : "") + (r.addr || "") + (r.addr2 ? " " + r.addr2 : "")).trim();
+      var addr = ((r.addr || "") + (r.addr2 ? " " + r.addr2 : "")).trim();
       aoa.push([String(r.name || ""), String(r.phone || ""), addr, String(r.books || "")]);
     });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
