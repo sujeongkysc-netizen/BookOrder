@@ -69,6 +69,9 @@ table{border-collapse:collapse;width:100%;font-size:.88rem;white-space:nowrap}
 th,td{padding:9px 12px;border-bottom:1px solid var(--bd);text-align:left}
 th{color:var(--mut);font-weight:600;background:var(--bg)}
 td.wr{white-space:normal;min-width:220px}
+.qrow{display:flex;gap:22px;margin:6px 0 4px}
+.qrow label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
+.qrow input{width:20px;height:20px;padding:0;margin:0;accent-color:var(--ok)}
 .shp{display:flex;align-items:center;gap:8px}
 .shp input{width:20px;height:20px;padding:0;accent-color:var(--ok);cursor:pointer}
 .shp small{color:var(--mut);font-size:.75rem}
@@ -107,6 +110,11 @@ tr.done td{background:var(--soft)}
       create policy "anyone can insert" on public.orders for insert to anon, authenticated
         with check (shipped = false and shipped_at is null);
 
+   ■ 견적서 발송 유무/이메일 저장용 DB 변경 (Supabase SQL Editor 에서 1회 실행)
+      alter table public.orders add column if not exists quote_needed boolean not null default false;
+      alter table public.orders add column if not exists quote_email text;
+      grant insert (quote_needed, quote_email) on public.orders to anon, authenticated;
+
    ■ 도서 목록은 아래 BOOKS 배열에서 수정합니다.
    ===================================================================== */
 
@@ -116,6 +124,7 @@ var CONFIG = {
   ADMIN_EMAIL: "sujeongkysc@gmail.com",         // 관리자 이메일
   TITLE: "도서 주문",
   DESC: "받고 싶은 도서를 선택해 주세요.",
+  SHOW_PRICE: false,
   ALLOW_QUANTITY: true,    // true: 도서별 수량 선택 / false: 도서당 1권
   MAX_QTY: 99              // 도서 1종당 최대 수량
 };
@@ -338,7 +347,7 @@ function validImg(src) {
 function money(n) {
   return Number(n || 0).toLocaleString("ko-KR") + "원";
 }
-var HAS_PRICE = BOOKS.some(function (b) { return b.price > 0; });
+var HAS_PRICE = !!CONFIG.SHOW_PRICE && BOOKS.some(function (b) { return b.price > 0; });
 
 /* ---------- 장바구니 ---------- */
 function cartKinds() {
@@ -557,6 +566,29 @@ function renderInfo(step) {
     card.appendChild(inp);
   });
 
+  var qYes, qNo, qMail;
+  if (step === 3) {
+    card.appendChild(el("label", { text: "견적서 발송" }));
+    qYes = el("input", { type: "radio", name: "quote", value: "yes" });
+    qNo = el("input", { type: "radio", name: "quote", value: "no" });
+    qYes.checked = state.info.quote === "yes";
+    qNo.checked = state.info.quote !== "yes";
+    card.appendChild(el("div", { class: "qrow" }, [
+      el("label", {}, [qNo, el("span", { text: "무 (필요 없음)" })]),
+      el("label", {}, [qYes, el("span", { text: "유 (견적서 받기)" })])
+    ]));
+    qMail = el("input", { type: "email", placeholder: "견적서를 받을 이메일 (예: name@example.com)", maxlength: "200" });
+    qMail.setAttribute("inputmode", "email");
+    qMail.setAttribute("autocomplete", "email");
+    qMail.value = state.info.quote_email || "";
+    var qWrap = el("div", {}, [el("label", { text: "견적서 받을 이메일 *" }), qMail]);
+    card.appendChild(qWrap);
+    var syncQ = function () { qWrap.style.display = qYes.checked ? "" : "none"; };
+    qYes.onchange = syncQ;
+    qNo.onchange = syncQ;
+    syncQ();
+  }
+
   var msg = el("div", { class: "msg" });
   var back = el("button", { class: "ghost", type: "button", text: "이전" });
   var go = el("button", { type: "button", text: step === 2 ? "다음" : "제출하기" });
@@ -574,6 +606,16 @@ function renderInfo(step) {
         return false;
       }
     }
+    if (step === 3) {
+      state.info.quote = qYes.checked ? "yes" : "no";
+      state.info.quote_email = qMail.value.trim();
+      if (qYes.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.info.quote_email)) {
+        msg.className = "msg err";
+        msg.textContent = "견적서를 받을 이메일 주소를 정확히 입력해 주세요.";
+        qMail.focus();
+        return false;
+      }
+    }
     if (step === 2 && state.info.phone.replace(/\D/g, "").length < 9) {
       msg.className = "msg err";
       msg.textContent = "전화번호를 정확히 입력해 주세요.";
@@ -587,6 +629,10 @@ function renderInfo(step) {
     FIELDS.filter(function (f) { return f.step === step; }).forEach(function (f) {
       state.info[f.key] = inputs[f.key].value.trim();
     });
+    if (step === 3) {
+      state.info.quote = qYes.checked ? "yes" : "no";
+      state.info.quote_email = qMail.value.trim();
+    }
     if (step === 2) renderBooks(); else renderInfo(2);
   };
 
@@ -606,6 +652,9 @@ function submitOrder(btn, msg) {
   FIELDS.forEach(function (f) {
     if (f.step) data[f.key] = state.info[f.key] || "";
   });
+
+  data.quote_needed = state.info.quote === "yes";
+  data.quote_email = data.quote_needed ? (state.info.quote_email || "") : "";
 
   btn.disabled = true;
   msg.className = "msg";
@@ -721,6 +770,7 @@ function renderAdmin() {
       if (fv === "todo" && r.shipped) return false;
       if (fv === "done" && !r.shipped) return false;
       if (!s) return true;
+      if (String(r.quote_email || "").toLowerCase().indexOf(s) > -1) return true;
       return FIELDS.some(function (f) {
         return String(r[f.key] || "").toLowerCase().indexOf(s) > -1;
       });
@@ -732,7 +782,7 @@ function renderAdmin() {
     var sum = 0;
     list.forEach(function (r) { sum += Number(r.total || 0); });
     var nDone = rows.filter(function (r) { return r.shipped; }).length;
-    count.textContent = "총 " + rows.length + "건 (발송완료 " + nDone + " · 미발송 " + (rows.length - nDone) + ")" + (list.length !== rows.length ? " · 표시 " + list.length + "건" : "") + " · 합계 " + money(sum);
+    count.textContent = "총 " + rows.length + "건 (발송완료 " + nDone + " · 미발송 " + (rows.length - nDone) + ")" + (list.length !== rows.length ? " · 표시 " + list.length + "건" : "");
     tw.textContent = "";
     if (!list.length) {
       tw.appendChild(el("div", { class: "empty", text: "접수된 내역이 없습니다." }));
@@ -740,7 +790,7 @@ function renderAdmin() {
     }
 
     var tr = el("tr");
-    ["#", "발송완료", "접수시각", "이름", "전화번호", "주소", "주문 도서", "총 금액", "배송 요청사항", ""].forEach(function (h) {
+    ["#", "발송완료", "접수시각", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
       tr.appendChild(el("th", { text: h }));
     });
     var table = el("table");
@@ -789,7 +839,7 @@ function renderAdmin() {
       row.appendChild(el("td", { text: String(r.phone || "") }));
       row.appendChild(el("td", { class: "wr", text: fullAddr }));
       row.appendChild(el("td", { class: "wr", text: String(r.books || "") }));
-      row.appendChild(el("td", { text: money(r.total) }));
+      row.appendChild(el("td", { class: "wr", text: r.quote_needed ? "발송 요청 · " + String(r.quote_email || "") : "-" }));
       row.appendChild(el("td", { class: "wr", text: String(r.memo || "") }));
       var del = el("button", { class: "del", text: "삭제" });
       del.onclick = function () {
