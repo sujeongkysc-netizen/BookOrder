@@ -76,8 +76,8 @@ td.wr{white-space:normal;min-width:220px}
 .sub2{color:var(--mut);font-size:.75rem;margin-top:4px}
 .qbtn{padding:4px 9px;font-size:.78rem;background:var(--card);color:var(--ac);border:1px solid var(--ac);border-radius:8px;cursor:pointer;white-space:nowrap}
 .qbtn:disabled{opacity:.5;cursor:default}
-.qd{display:flex;align-items:center;gap:6px;font-size:.85rem;white-space:nowrap}
-.qd input{width:70px;padding:8px 8px;text-align:right}
+.qrow2{display:flex;gap:6px;align-items:center}
+.qsel{width:auto;padding:4px 6px;font-size:.78rem;border-radius:8px}
 .shp{display:flex;align-items:center;gap:8px}
 .shp input{width:20px;height:20px;padding:0;accent-color:var(--ok);cursor:pointer}
 .shp small{color:var(--mut);font-size:.75rem}
@@ -850,13 +850,7 @@ function renderAdmin() {
   [["all", "전체"], ["todo", "미발송"], ["done", "발송완료"]].forEach(function (o) {
     flt.appendChild(el("option", { value: o[0], text: o[1] }));
   });
-  var qd = el("input", { type: "number", min: "0", max: "99.9", step: "0.1", "aria-label": "견적서 할인율(%)" });
-  var savedDisc = "20";
-  try { savedDisc = localStorage.getItem("quote_disc") || "20"; } catch (e) {}
-  qd.value = savedDisc;
-  qd.onchange = function () { try { localStorage.setItem("quote_disc", qd.value); } catch (e) {} };
-  var qdWrap = el("label", { class: "qd" }, [el("span", { text: "견적 할인율" }), qd, el("span", { text: "%" })]);
-  var bar = el("div", { class: "bar" }, [count, search, flt, qdWrap, el("span", { class: "sp" }), dlBtn, outBtn]);
+  var bar = el("div", { class: "bar" }, [count, search, flt, el("span", { class: "sp" }), dlBtn, outBtn]);
   app.appendChild(el("h1", { text: "주문 현황" }));
   app.appendChild(bar);
   app.appendChild(tw);
@@ -889,14 +883,7 @@ function renderAdmin() {
       return;
     }
 
-    function makeQuote(r, btn) {
-      var disc = parseFloat(qd.value);
-      if (isNaN(disc) || disc < 0 || disc >= 100) {
-        msg.className = "msg err";
-        msg.textContent = "견적 할인율을 0 이상 100 미만의 숫자로 입력해 주세요.";
-        qd.focus();
-        return;
-      }
+    function makeQuote(r, btn, disc) {
       if (typeof JSZip === "undefined") {
         msg.className = "msg err";
         msg.textContent = "견적서 도구를 불러오지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
@@ -918,7 +905,7 @@ function renderAdmin() {
         msg.className = unknown ? "msg err" : "msg ok";
         msg.textContent = unknown
           ? "견적서를 만들었지만 도서 " + unknown + "종의 가격을 찾지 못해 0원으로 들어갔습니다. 도서 목록의 제목과 주문 내용이 같은지 확인해 주세요."
-          : (r.name || "") + " 님 견적서를 만들었습니다. (할인율 " + disc + "%, 합계 " + money(res.total) + ")";
+          : (r.name || "") + " 님 견적서를 만들었습니다. (정가 " + (100 - disc) + "%, 합계 " + money(res.total) + ")";
       }).catch(function (e) {
         msg.className = "msg err";
         msg.textContent = e && e.message === "too many items"
@@ -978,8 +965,16 @@ function renderAdmin() {
       row.appendChild(el("td", { class: "wr", text: fullAddr }));
       row.appendChild(el("td", { class: "wr", text: String(r.books || "") }));
       var qb = el("button", { class: "qbtn", type: "button", text: "견적서 받기" });
-      qb.onclick = function () { makeQuote(r, qb); };
-      var qcell = el("td", { class: "wr" }, [qb]);
+      var qs = el("select", { class: "qsel", "aria-label": "견적 출고율" });
+      [90, 80, 70, 60].forEach(function (pct) {
+        qs.appendChild(el("option", { value: String(pct), text: "정가 " + pct + "%" }));
+      });
+      var lastPct = "80";
+      try { lastPct = localStorage.getItem("quote_pct") || "80"; } catch (e) {}
+      qs.value = ["90", "80", "70", "60"].indexOf(lastPct) > -1 ? lastPct : "80";
+      qs.onchange = function () { try { localStorage.setItem("quote_pct", qs.value); } catch (e) {} };
+      qb.onclick = function () { makeQuote(r, qb, 100 - parseInt(qs.value, 10)); };
+      var qcell = el("td", { class: "wr" }, [el("div", { class: "qrow2" }, [qb, qs])]);
       if (r.quote_needed) qcell.appendChild(el("div", { class: "sub2", text: "발송 요청 · " + String(r.quote_email || "") }));
       row.appendChild(qcell);
       row.appendChild(el("td", { class: "wr", text: String(r.memo || "") }));
