@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>배송 정보 입력</title>
+<title>도서 주문</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1c1f24;--mut:#6b7280;--bd:#dfe3e8;--ac:#2563eb;--act:#fff;--err:#dc2626;--ok:#16a34a}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceef1;--mut:#9aa3af;--bd:#333943;--ac:#5b8def;--act:#0b0f17;--err:#f87171;--ok:#4ade80;color-scheme:dark}}
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c1f24;--mut:#6b7280;--bd:#dfe3e8;--ac:#2563eb;--act:#fff;--err:#dc2626;--ok:#16a34a;--soft:#eef3ff}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceef1;--mut:#9aa3af;--bd:#333943;--ac:#5b8def;--act:#0b0f17;--err:#f87171;--ok:#4ade80;--soft:#222b3d;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5}
 .wrap{max-width:520px;margin:0 auto;padding:24px 16px 48px}
@@ -25,9 +25,42 @@ button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:11px 16px;
 button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
 button:disabled{opacity:.5;cursor:default}
 .full{width:100%;margin-top:20px;padding:13px}
+.row2{display:flex;gap:10px;margin-top:20px}
+.row2 button{flex:1;padding:13px}
+.row2 .ghost{flex:0 0 32%}
 .msg{margin-top:12px;font-size:.9rem}
 .err{color:var(--err)}
 .ok{color:var(--ok)}
+.steps{display:flex;gap:6px;margin:0 0 18px}
+.st{flex:1;text-align:center;font-size:.78rem;padding:6px 2px;border-radius:8px;background:var(--bg);color:var(--mut);border:1px solid var(--bd)}
+.st.on{background:var(--ac);color:var(--act);border-color:var(--ac);font-weight:600}
+.st.done{background:var(--soft);color:var(--ac);border-color:var(--ac)}
+.book{display:flex;gap:12px;align-items:center;border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer;background:var(--bg)}
+.book.sel{border-color:var(--ac);background:var(--soft);box-shadow:0 0 0 1px var(--ac) inset}
+.chk{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--act);background:transparent}
+.book.sel .chk{background:var(--ac);border-color:var(--ac)}
+.thumb{flex:0 0 60px;width:60px;height:84px;border-radius:6px;object-fit:cover;background:var(--bd)}
+.thumb.ph{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.3rem;color:var(--mut)}
+.binfo{flex:1;min-width:0}
+.btitle{font-weight:600;word-break:keep-all}
+.bmeta{font-size:.82rem;color:var(--mut)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{padding:0;width:30px;height:30px;line-height:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);font-size:1rem}
+.qty input{width:52px;height:30px;padding:0 4px;text-align:center;font-weight:600;border-radius:8px}
+.qty small{color:var(--mut);font-size:.78rem}
+@media (max-width:440px){.book{flex-wrap:wrap}.qty{margin-left:auto}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:.85rem;font-weight:500}
+.chip.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
+.find{margin-bottom:10px}
+.cnt{font-size:.82rem;color:var(--mut);margin:0 0 8px}
+.tag{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--ac);margin-right:6px}
+.price{font-weight:600;font-size:.9rem;margin-top:2px}
+.dock{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;margin-top:6px;border-top:1px solid var(--bd)}
+.dock .full{margin-top:10px}
+.amt{font-size:1.05rem;font-weight:700;margin-top:6px}
+.sum{background:var(--soft);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;font-size:.9rem;margin-bottom:6px}
+.sum b{display:block;margin-bottom:2px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
 .bar input{max-width:260px}
 .sp{flex:1}
@@ -38,7 +71,6 @@ th{color:var(--mut);font-weight:600;background:var(--bg)}
 td.wr{white-space:normal;min-width:220px}
 .del{padding:4px 9px;background:transparent;color:var(--err);border:1px solid var(--bd);font-weight:500}
 .empty{padding:24px;text-align:center;color:var(--mut)}
-pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:12px;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -46,66 +78,185 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-
 
 <script>
 /* =====================================================================
-   배송 정보 수집 웹 애플리케이션 (단일 파일)
+   도서 주문 웹 애플리케이션 (단일 파일)
 
-   ■ 동작 방식
-   - 일반 사용자 : 이 페이지를 열어 로그인 없이 정보만 입력 → 제출
-   - 관리자     : 주소 끝에 #admin 을 붙여 접속 → 비밀번호 입력 → 목록/검색/삭제/엑셀 다운로드
-   - 데이터는 Supabase(무료 DB)에 저장됩니다. 보안은 DB의 RLS 정책이 담당하므로
-     이 파일이 공개되어도 일반 사용자는 저장된 정보를 읽을 수 없습니다.
+   화면 순서:  1) 도서 선택  →  2) 받는 분 정보  →  3) 배송지(주소) 입력·제출
+   관리자:     주소 끝에 #admin 을 붙여 접속 → 비밀번호 → 목록/검색/삭제/엑셀
 
-   ■ 설정 순서 (최초 1회)
-   1) https://supabase.com 에서 무료 프로젝트 생성
-   2) 좌측 SQL Editor 에서 아래 SQL 실행 (ADMIN_EMAIL 부분을 본인 이메일로 바꿔서)
+   ■ 필수 DB 변경 (Supabase SQL Editor 에서 1회 실행)
+      alter table public.orders
+        add column if not exists books text not null default ''
+        check (char_length(books) <= 1000);
+      alter table public.orders
+        add column if not exists total integer not null default 0
+        check (total >= 0 and total <= 100000000);
 
-      create table public.orders (
-        id uuid primary key default gen_random_uuid(),
-        created_at timestamptz not null default now(),
-        name  text not null check (char_length(name)  between 1 and 100),
-        phone text not null check (char_length(phone) between 9 and 20),
-        zip   text not null default '' check (char_length(zip)   <= 20),
-        addr  text not null check (char_length(addr)  between 1 and 300),
-        addr2 text not null default '' check (char_length(addr2) <= 300),
-        memo  text not null default '' check (char_length(memo)  <= 500)
-      );
-      alter table public.orders enable row level security;
-      create policy "anyone can insert" on public.orders
-        for insert to anon, authenticated with check (true);
-      create policy "admin can read" on public.orders
-        for select to authenticated using ((auth.jwt() ->> 'email') = 'ADMIN_EMAIL');
-      create policy "admin can delete" on public.orders
-        for delete to authenticated using ((auth.jwt() ->> 'email') = 'ADMIN_EMAIL');
-
-   3) Authentication > Users > Add user : 이메일(위와 동일) + 관리자 비밀번호로 사용자 생성
-      (Auto Confirm User 체크)
-   4) Authentication > Sign In / Providers 에서 "Allow new users to sign up" 을 끄기
-   5) Project Settings > API 에서 Project URL 과 anon public key 를 복사해 아래 CONFIG 에 입력
-   6) 이 파일을 정적 호스팅(GitHub Pages, Netlify, Cloudflare Pages 등)에 올려 링크 공유
-
-   ※ anon key 는 공개되어도 되는 키입니다(권한은 위 RLS 정책으로 제한됨).
-     단, service_role key 는 절대 넣지 마세요.
+   ■ 도서 목록은 아래 BOOKS 배열에서 수정합니다.
    ===================================================================== */
 
 var CONFIG = {
-SUPABASE_URL: "https://kbdsixvoiajmwvdgsrul.supabase.co",
-SUPABASE_ANON_KEY: "sb_publishable_dgOn0Vr8wI2rXckgwoIbDw_YkdZ5b_T",
-ADMIN_EMAIL: "sujeongkysc@gmail.com",
-  TITLE: "배송 정보 입력",
-  DESC: "택배 발송을 위해 아래 정보를 입력해 주세요."
+  SUPABASE_URL: "https://kbdsixvoiajmwvdgsrul.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_dgOn0Vr8wI2rXckgwoIbDw_YkdZ5b_T",   // sb_publishable_ 로 시작하는 키
+  ADMIN_EMAIL: "sujeongkysc@gmail.com",         // 관리자 이메일
+  TITLE: "도서 주문",
+  DESC: "받고 싶은 도서를 선택해 주세요.",
+  ALLOW_QUANTITY: true,    // true: 도서별 수량 선택 / false: 도서당 1권
+  MAX_QTY: 99              // 도서 1종당 최대 수량
 };
 
-/* 수집 항목 (DB 컬럼명과 key 가 같아야 합니다) */
-var FIELDS = [
-  { key: "name",  label: "이름",          req: true,  type: "text", ph: "홍길동", max: 100 },
-  { key: "phone", label: "전화번호",      req: true,  type: "tel",  ph: "010-1234-5678", max: 20 },
-  { key: "zip",   label: "우편번호",      req: false, type: "text", ph: "06236", max: 20 },
-  { key: "addr",  label: "주소",          req: true,  type: "text", ph: "서울특별시 강남구 테헤란로 123", max: 300 },
-  { key: "addr2", label: "상세주소",      req: false, type: "text", ph: "101동 1001호", max: 300 },
-  { key: "memo",  label: "배송 요청사항", req: false, type: "area", ph: "부재 시 문 앞에 놓아주세요", max: 500 }
+/* 도서 목록: id 는 서로 다른 영문/숫자, price 는 1권 가격(원, 숫자만), category 는 분류(같은 글자끼리 묶여 필터 버튼이 자동 생성됨), img 는 표지 이미지: 저장소의 images 폴더에 올린 파일 경로(예: "images/b001.jpg") 또는 https:// 주소. 없으면 "" 로 두면 첫 글자 표지가 표시됨 */
+var BOOKS = [
+  { id: "b001", price: 20000, category: "생활교육", title: "사회정서학습 맞춤처방전", author: "김미정, 이호경, 김옥란, 송주미, 안수경, 이윤진", note: "", img: "images/b001.jpg" },
+  { id: "b002", price: 22000, category: "교사성장", title: "내 삶은 어떻게 콘텐츠가 되는가", author: "김태현", note: "", img: "images/b002.jpg" },
+  { id: "b003", price: 14000, category: "그림책", title: "오늘부터 1학년", author: "김나영 글/박은정 그림", note: "", img: "images/b003.jpg" },
+  { id: "b004", price: 18800, category: "자녀교육", title: "독서 국가 시대 우리 아이 독서 고민 상담소", author: "유성훈,정유진,이진영,김지미,이승주 / 김나영 기획", note: "", img: "images/b004.jpg" },
+  { id: "b005", price: 24000, category: "유아교육", title: "유아 사회정서교육", author: "이여빈, 홍표선, 이미영, 배지은, 김경원, 김나래, 김효정, 김희진, 오수미, 이미소, 이선재", note: "", img: "images/b005.jpg" },
+  { id: "b006", price: 22000, category: "교수평기", title: "생성수업설계", author: "이낭희", note: "", img: "images/b006.jpg" },
+  { id: "b007", price: 20000, category: "생활교육", title: "도깨비 문해력 카드", author: "김나영, 유다란, 이다원", note: "", img: "images/b007.jpg" },
+  { id: "b008", price: 18000, category: "생활교육", title: "도깨비 문해력 하루 한 장", author: "김나영, 유다란, 이다원", note: "", img: "images/b008.jpg" },
+  { id: "b009", price: 22000, category: "유아교육", title: "일 년 열두 달 유아 디지털 놀이", author: "남동윤, 이다인, 이영은, 이자정, 임소정, 장효정, 김나영", note: "", img: "images/b009.jpg" },
+  { id: "b010", price: 19000, category: "생활교육", title: "학급긍정훈육법으로 펼쳐낸 사회정서교육 핵심 활동 33", author: "제인 넬슨, 아이샤 포프, 메리 넬슨 탐보르스키, 로이스 잉버 저자(글) · 김성환 번역", note: "", img: "images/b010.jpg" },
+  { id: "b011", price: 22000, category: "수업", title: "학년별 딱 맞춤 성교육", author: "김지미, 김향임, 유동아, 이승주, 임혜영, 김나영", note: "", img: "images/b011.jpg" },
+  { id: "b012", price: 21000, category: "수업", title: "그림책 질문 놀이", author: "그림책사랑교사모임", note: "", img: "images/b012.jpg" },
+  { id: "b013", price: 14000, category: "그림책", title: "치고야? 최고야!", author: "홍진선 (지은이), 김하연 (그림)", note: "", img: "images/b013.jpg" },
+  { id: "b014", price: 23000, category: "유아교육", title: "수학유치원", author: "이미영, 홍표선, 이여빈, 이은주, 박유진, 장현아 (지은이)", note: "", img: "images/b014.jpg" },
+  { id: "b015", price: 9500, category: "수업", title: "우리가 모르는 사이에 지구는", author: "이윤미, 김순미, 박미영, 조현정, 하늘빛, 곽정숙, 노현주, 신혜영, 우치성, 임하람, 박근형, 박미경, 이정현", note: "", img: "images/b015.jpg" },
+  { id: "b016", price: 9500, category: "수업", title: "오염괴물로부터 우리집을 지켜라", author: "이윤미, 김순미, 박미영, 조현정, 하늘빛, 곽정숙, 노현주, 신혜영, 우치성, 임하람, 박근형, 박미경, 이정현", note: "", img: "images/b016.jpg" },
+  { id: "b017", price: 9500, category: "수업", title: "동물을 구해줘", author: "이윤미, 김순미, 박미영, 조현정, 하늘빛, 곽정숙, 노현주, 신혜영, 우치성, 임하람, 박근형, 박미경, 이정현", note: "", img: "images/b017.jpg" },
+  { id: "b018", price: 9500, category: "수업", title: "우리는 물지킴이", author: "이윤미, 김순미, 박미영, 조현정, 하늘빛, 곽정숙, 노현주, 신혜영, 우치성, 임하람, 박근형, 박미경, 이정현", note: "", img: "images/b018.jpg" },
+  { id: "b019", price: 9500, category: "수업", title: "토양을 살려줘요 초록탐정", author: "이윤미, 김순미, 박미영, 조현정, 하늘빛, 곽정숙, 노현주, 신혜영, 우치성, 임하람, 박근형, 박미경, 이정현", note: "", img: "images/b019.jpg" },
+  { id: "b020", price: 9500, category: "수업", title: "지구를 살리는 신비한 문구점", author: "이윤미, 김순미, 박미영, 조현정, 하늘빛, 곽정숙, 노현주, 신혜영, 우치성, 임하람, 박근형, 박미경, 이정현", note: "", img: "images/b020.jpg" },
+  { id: "b021", price: 25500, category: "유아교육", title: "무조건 도움되는 유아교사 업무경감", author: "김나영, 남동윤, 이영은, 장효정, 최지이, 황경미 (지은이)", note: "", img: "images/b021.jpg" },
+  { id: "b022", price: 21000, category: "수업", title: "학교자율시간", author: "박재찬, 정범, 이혜성, 최희민", note: "", img: "images/b022.jpg" },
+  { id: "b023", price: 20000, category: "교수평기", title: "평가, 수업이되다", author: "이명섭, 고은정, 김형식, 정윤리, 박은정, 최미현", note: "", img: "images/b023.jpg" },
+  { id: "b024", price: 22000, category: "유아교육", title: "문해력 쑥! 수리력 쑥! 유아 놀이 60", author: "김민경, 김현진, 유은지, 이영은, 장효정, 최미화, 김나영 (지은이)", note: "", img: "images/b024.jpg" },
+  { id: "b025", price: 22000, category: "생활교육", title: "그림책으로 시작하는 사회정서교육", author: "그림책사랑교사모임", note: "", img: "images/b025.jpg" },
+  { id: "b026", price: 22000, category: "유아교육", title: "아이 주도 질문 놀이", author: "이명진 (지은이)", note: "", img: "images/b026.jpg" },
+  { id: "b027", price: 20000, category: "교사성장", title: "교사 정치기본권 보장", author: "서용선", note: "", img: "images/b027.jpg" },
+  { id: "b028", price: 23000, category: "수업", title: "초등 영어 그림책 수업 백과", author: "손지은", note: "", img: "images/b028.jpg" },
+  { id: "b029", price: 25000, category: "교사성장", title: "수업의 본질", author: "김태현", note: "", img: "images/b029.jpg" },
+  { id: "b030", price: 20000, category: "수업", title: "주도성과 진로교육", author: "김덕년, 양세미, 조두연, 김효성, 정현주, 박선희, 이영춘", note: "", img: "images/b030.jpg" },
+  { id: "b031", price: 14000, category: "그림책", title: "민정이의 등굣길", author: "이준기 (지은이), 홍산 (그림), 김진애 (감수)", note: "", img: "images/b031.jpg" },
+  { id: "b032", price: 25000, category: "수업", title: "한 권으로 끝내는 수업혁신사례연구대회 1등급 로드맵", author: "김만옥, 김인주, 김광현, 김효성, 이기현, 오유득, 임대옥, 김범수, 이수진", note: "", img: "images/b032.jpg" },
+  { id: "b033", price: 20000, category: "수업", title: "수업실행전략 37", author: "양은석", note: "", img: "images/b033.jpg" },
+  { id: "b034", price: 23000, category: "수업", title: "영어 그림책 수업 77", author: "초등영어그림책연구회", note: "", img: "images/b034.jpg" },
+  { id: "b035", price: 14000, category: "그림책", title: "하늘빛 마음", author: "김준호 (지은이), 김윤이 (그림)", note: "", img: "images/b035.jpg" },
+  { id: "b036", price: 22000, category: "AI·에듀테크", title: "에듀테크 & AI 수업", author: "그림책사랑교사모임", note: "", img: "images/b036.jpg" },
+  { id: "b037", price: 23000, category: "수업", title: "초등 1, 2학년 그림책 한글 놀이", author: "그림책사랑교사모임", note: "", img: "images/b037.jpg" },
+  { id: "b038", price: 25000, category: "유아교육", title: "지속가능발전놀이 72", author: "홍표선, 김은샘, 배지은, 서혜승, 이슬, 이여빈, 이은주, 이정화, 이혜빈, 전주현, 주혜지 (지은이)", note: "", img: "images/b038.jpg" },
+  { id: "b039", price: 22000, category: "상담", title: "그림책 아이 심리상담", author: "그림책사랑교사모임", note: "", img: "images/b039.jpg" },
+  { id: "b040", price: 18000, category: "생활교육", title: "중등 교사를 위한 생활지도 특급 처방전", author: "신영환, 박은솔, 기나현, 문수경", note: "", img: "images/b040.jpg" },
+  { id: "b041", price: 20000, category: "교사성장", title: "미래교육 시나리오", author: "김성천, 임재일, 홍섭근, 신창기, 교육자치, 김인엽, 서용선, 금나래, 정영현", note: "", img: "images/b041.jpg" },
+  { id: "b042", price: 22000, category: "교사성장", title: "부자샘 가난한샘", author: "원재연", note: "", img: "images/b042.jpg" },
+  { id: "b043", price: 20000, category: "유아교육", title: "유·초 이음교육 How To", author: "김나영, 백송이, 유성훈, 이예린, 김민경, 김지영, 전원미, 최미화, 최윤미 (지은이)", note: "", img: "images/b043.jpg" },
+  { id: "b044", price: 21000, category: "수업", title: "학생 주도성을 돕는 프로젝트 수업", author: "최선경", note: "", img: "images/b044.jpg" },
+  { id: "b045", price: 21000, category: "AI·에듀테크", title: "느린 학습자와 발달장애 학생을 돕는 생성형 AI와 에듀테크 수업", author: "윤혁, 김주향, 송연철", note: "", img: "images/b045.jpg" },
+  { id: "b046", price: 14000, category: "그림책", title: "내 마음 네 마음", author: "이준기 (지은이), 김성아 (그림), 김진애 (감수)", note: "", img: "images/b046.jpg" },
+  { id: "b047", price: 20000, category: "상담", title: "상담을 돕는 상담책", author: "김지영", note: "", img: "images/b047.jpg" },
+  { id: "b048", price: 21000, category: "유아교육", title: "알기 쉬운 민원 대응과 교권 회복으로 살아남기 77", author: "김연희, 이정희, 김학선 (지은이)", note: "", img: "images/b048.jpg" },
+  { id: "b049", price: 21000, category: "교사성장", title: "교사 삶에서 나를 만나다", author: "김태현", note: "", img: "images/b049.jpg" },
+  { id: "b050", price: 14000, category: "그림책", title: "발표는 어려워!", author: "이팅 리 (지은이)", note: "", img: "images/b050.jpg" },
+  { id: "b051", price: 20000, category: "교수평기", title: "학생 주도성을 키우는 수업 평가", author: "권영부", note: "", img: "images/b051.jpg" },
+  { id: "b052", price: 20000, category: "교사성장", title: "나는 교사다 그러므로 생각한다", author: "그림책사랑교사모임", note: "", img: "images/b052.jpg" },
+  { id: "b053", price: 14000, category: "그림책", title: "어서와! 특별 보라 세상에 온 걸 환영해!", author: "크리스틴 벨, 벤자민 하트 (지은이), 다니엘 와이즈먼 (그림), 김 정민 (옮긴이)", note: "", img: "images/b053.jpg" },
+  { id: "b054", price: 14000, category: "그림책", title: "어서와 특별 보라 학교에 온 걸 환영해", author: "김크리스틴 벨, 벤자민 하트 (지은이), 다니엘 와이즈먼 (그림), 그림책사랑교사모임 (옮긴이)", note: "", img: "images/b054.jpg" },
+  { id: "b055", price: 18000, category: "상담", title: "교사 상담소", author: "송승훈, 고성한", note: "", img: "images/b055.jpg" },
+  { id: "b056", price: 19000, category: "교사성장", title: "학교 내부자들", author: "박순걸", note: "", img: "images/b056.jpg" },
+  { id: "b057", price: 20000, category: "교사성장", title: "학교 외부자들", author: "박순걸", note: "", img: "images/b057.jpg" },
+  { id: "b058", price: 18000, category: "교사성장", title: "민원 지옥 SOS", author: "한명숙", note: "", img: "images/b058.jpg" },
+  { id: "b059", price: 22000, category: "유아교육", title: "그림책 놀이 학급운영", author: "홍표선, 김진희, 이은주, 이현주, 강상주, 변미정, 이선아, 이미영, 장현아, 이여빈, 배지은 (지은이)", note: "", img: "images/b059.jpg" },
+  { id: "b060", price: 16800, category: "교사성장", title: "배움혁신", author: "사토 마나부 (지은이), 손우정 (옮긴이)", note: "", img: "images/b060.jpg" },
+  { id: "b061", price: 22000, category: "교사성장", title: "주도성", author: "김덕년, 정윤리, 양세미, 최선경, 정윤자, 위현진, 김재희, 신윤기, 강민서", note: "", img: "images/b061.jpg" },
+  { id: "b062", price: 17500, category: "상담", title: "교사를 위한 회복적 생활", author: "송주미", note: "", img: "images/b062.jpg" },
+  { id: "b063", price: 19000, category: "상담", title: "교사의 고민에 그림책이 답하다", author: "그림책 아틀리에 36.5", note: "", img: "images/b063.jpg" },
+  { id: "b064", price: 21000, category: "유아교육", title: "신박하고 똑소리나는 그림책 한글 놀이", author: "홍진선 (지은이)", note: "", img: "images/b064.jpg" },
+  { id: "b065", price: 14000, category: "그림책", title: "좋은 아침", author: "김준호 (지은이), 김윤이 (그림)", note: "", img: "images/b065.jpg" },
+  { id: "b066", price: 14000, category: "그림책", title: "부글부글 빨간불", author: "황진희 (지은이), 권혜상 (그림)", note: "", img: "images/b066.jpg" },
+  { id: "b067", price: 17000, category: "자녀교육", title: "공부가 힘든 너에게", author: "신영환 (지은이)", note: "", img: "images/b067.jpg" },
+  { id: "b068", price: 21000, category: "교사성장", title: "그림의 진심", author: "김태현", note: "", img: "images/b068.jpg" },
+  { id: "b069", price: 14000, category: "그림책", title: "할 수 있어 클로버!", author: "홀리 휴즈 (지은이), 릴라 아예 (그림), 그림책사랑교사모임 (옮긴이)", note: "", img: "images/b069.jpg" },
+  { id: "b070", price: 13000, category: "그림책", title: "우리는 서로가 필요해", author: "벤저민 제퍼나이어 (지은이), 닐라 아예 (그림), 그림책사랑교사모임 (옮긴이)", note: "", img: "images/b070.jpg" },
+  { id: "b071", price: 20000, category: "수업", title: "중등 그림책수업", author: "그림책사랑교사모임", note: "", img: "images/b071.jpg" },
+  { id: "b072", price: 22000, category: "유아교육", title: "알수록 재미있는 교실 속 디지털 놀이", author: "김연희, 이경진, 고은주, 이송이, 이아라 (지은이)", note: "", img: "images/b072.jpg" },
+  { id: "b073", price: 14000, category: "그림책", title: "좋아서 그런건데", author: "황진희 (지은이), 조아영 (그림)", note: "", img: "images/b073.jpg" },
+  { id: "b074", price: 18000, category: "자녀교육", title: "첫 순간 첫 놀이", author: "강서경, 김남행, 김문정, 김혜진, 문진미 (지은이)", note: "", img: "images/b074.jpg" },
+  { id: "b075", price: 18000, category: "수업", title: "초등 2학년 교과서 그림책 독후 활동", author: "그림책사랑교사모임", note: "", img: "images/b075.jpg" },
+  { id: "b076", price: 19000, category: "교수평기", title: "교육과정-수업-평가-기록 일체화", author: "이명섭", note: "", img: "images/b076.jpg" },
+  { id: "b077", price: 16000, category: "수업", title: "마담 도라 카드", author: "린 로트, 제인 넬슨, 릭 네이마크 (지은이), 김성환, 오스티나 강 (옮긴이)", note: "", img: "images/b077.jpg" },
+  { id: "b078", price: 17500, category: "자녀교육", title: "미리 준비하는 1학년 학교생활", author: "최정아 (지은이), 이유승 (그림)", note: "", img: "images/b078.jpg" },
+  { id: "b079", price: 14000, category: "그림책", title: "잠깐만", author: "이팅 리 (지은이), 그림책사랑교사모임 (옮긴이)", note: "", img: "images/b079.jpg" },
+  { id: "b080", price: 21000, category: "수업", title: "초등 그림책 문해력 수업", author: "그림책사랑교사모임", note: "", img: "images/b080.jpg" },
+  { id: "b081", price: 20000, category: "교사성장", title: "미래학교, 공간과 문화를 짓다", author: "송순재, 김은미, 박성철, 송경훈", note: "", img: "images/b081.jpg" },
+  { id: "b082", price: 18000, category: "교수평기", title: "교사교육과정", author: "김덕년, 정윤리, 최미현, 김지연, 고승선, 이하영, 최윤정", note: "", img: "images/b082.jpg" },
+  { id: "b083", price: 18500, category: "수업", title: "그림책 감성놀이", author: "그림책사랑교사모임", note: "", img: "images/b083.jpg" },
+  { id: "b084", price: 16500, category: "자녀교육", title: "지랄발광 사춘기, 흔들리는 사십춘기", author: "김지영, 김신실 (지은이)", note: "", img: "images/b084.jpg" },
+  { id: "b085", price: 22000, category: "유아교육", title: "그림책 요리 놀이 102", author: "이현주, 홍표선, 전영숙, 이은주, 이미영, 김광혜, 오은주 (지은이), 김선규 (감수)", note: "", img: "images/b085.jpg" },
+  { id: "b086", price: 15000, category: "교사성장", title: "교육을 가로막는 벽", author: "김성환, 정재석, 박기황, 이필규, 오스티나 강", note: "", img: "images/b086.jpg" },
+  { id: "b087", price: 16000, category: "교사성장", title: "진짜 이기적인 교사", author: "이지명, 이병희, 이진희, 최종철, 홍석노, 이대성", note: "", img: "images/b087.jpg" },
+  { id: "b088", price: 19000, category: "수업", title: "초등 그림책 수업", author: "그림책사랑교사모임", note: "", img: "images/b088.jpg" },
+  { id: "b089", price: 19000, category: "생활교육", title: "초등 그림책 학급운영", author: "그림책사랑교사모임", note: "", img: "images/b089.jpg" },
+  { id: "b090", price: 12000, category: "교사성장", title: "제4차 산업혁명과 교육의 미래", author: "사토 마나부 (지은이), 손우정 (옮긴이)", note: "", img: "images/b090.jpg" },
+  { id: "b091", price: 22000, category: "유아교육", title: "놀이중심 교육과정 119", author: "정유진, 정나라 (지은이)", note: "", img: "images/b091.jpg" },
+  { id: "b092", price: 17000, category: "교수평기", title: "특수교육에서의 교육과정 재구성과 수업", author: "한재희", note: "", img: "images/b092.jpg" },
+  { id: "b093", price: 18000, category: "수업", title: "14가지 빛깔의 그림책 수업", author: "그림책사랑교사모임", note: "", img: "images/b093.jpg" },
+  { id: "b094", price: 18000, category: "생활교육", title: "그림책으로 펼치는 회복적 생활교육", author: "황진희", note: "", img: "images/b094.jpg" },
+  { id: "b095", price: 18000, category: "수업", title: "그림책 성교육", author: "김경란, 신석희", note: "", img: "images/b095.jpg" },
+  { id: "b096", price: 17000, category: "교사성장", title: "예술, 교육에 스며들다", author: "이다정", note: "", img: "images/b096.jpg" },
+  { id: "b097", price: 22000, category: "유아교육", title: "유치원 교실놀이 100", author: "김연희, 양효숙, 이경미 (지은이)", note: "", img: "images/b097.jpg" },
+  { id: "b098", price: 16700, category: "수업", title: "포노 사피엔스를 위한 진로 교육", author: "김덕년, 유미라, 허은숙", note: "", img: "images/b098.jpg" },
+  { id: "b099", price: 15000, category: "수업", title: "초등독서수업 끝판왕 1학년", author: "김도윤, 안진수", note: "", img: "images/b099.jpg" },
+  { id: "b100", price: 15000, category: "수업", title: "초등독서수업 끝판왕 2학년", author: "김도윤, 안진수", note: "", img: "images/b100.jpg" },
+  { id: "b101", price: 15000, category: "수업", title: "초등독서수업 끝판왕 3학년", author: "김도윤, 안진수", note: "", img: "images/b101.jpg" },
+  { id: "b102", price: 15000, category: "수업", title: "초등독서수업 끝판왕 4학년", author: "김도윤, 안진수", note: "", img: "images/b102.jpg" },
+  { id: "b103", price: 16000, category: "수업", title: "초등독서수업 끝판왕 5학년", author: "김도윤, 안진수", note: "", img: "images/b103.jpg" },
+  { id: "b104", price: 17000, category: "수업", title: "초등독서수업 끝판왕 6학년", author: "김도윤, 안진수", note: "", img: "images/b104.jpg" },
+  { id: "b105", price: 13000, category: "그림책", title: "소피아의 화를 푸는 방법", author: "제인 넬슨 (지은이), 빌 쇼어 (그림), 김성환 (옮긴이)", note: "", img: "images/b105.jpg" },
+  { id: "b106", price: 18000, category: "수업", title: "온앤오프 연계수업", author: "참쌤스쿨", note: "", img: "images/b106.jpg" },
+  { id: "b107", price: 18000, category: "생활교육", title: "그림책 학급운영 2", author: "그림책사랑교사모임", note: "", img: "images/b107.jpg" },
+  { id: "b108", price: 20000, category: "유아교육", title: "슬기로운 유치원 생활", author: "김진희, 이미영, 이여빈, 이은주, 홍표선 (지은이)", note: "", img: "images/b108.jpg" },
+  { id: "b109", price: 16000, category: "교사성장", title: "리질리언스 : 다시 일어서는 힘", author: "천경호", note: "", img: "images/b109.jpg" },
+  { id: "b110", price: 16500, category: "교사성장", title: "다시, 교사를 생각하다", author: "박종근", note: "", img: "images/b110.jpg" },
+  { id: "b111", price: 18000, category: "교사성장", title: "교사의 시선", author: "김태현", note: "", img: "images/b111.jpg" },
+  { id: "b112", price: 20000, category: "교사성장", title: "초등 교육실습 운영시스템", author: "김동민, 고은별, 김호정, 노진영, 안나, 정호중, 정유진", note: "", img: "images/b112.jpg" },
+  { id: "b113", price: 9000, category: "교사성장", title: "격려 수업 워크북", author: "린 로트, 메릴린 켄츠, 드루 웨스트 (지은이), 김성환 (옮긴이)", note: "", img: "images/b113.jpg" },
+  { id: "b114", price: 17000, category: "수업", title: "그림책 생각놀이", author: "그림책사랑교사모임", note: "", img: "images/b114.jpg" },
+  { id: "b115", price: 15000, category: "교사성장", title: "아마도 난 위로가 필요했나보다", author: "이의진", note: "", img: "images/b115.jpg" },
+  { id: "b116", price: 15500, category: "교사성장", title: "그림책, 교사의 삶으로 다가오다", author: "김준호", note: "", img: "images/b116.jpg" },
+  { id: "b117", price: 17000, category: "교사성장", title: "민주학교란 무엇인가", author: "이대성, 이병희, 이지명, 이진희, 최종철, 홍석노", note: "", img: "images/b117.jpg" },
+  { id: "b118", price: 19800, category: "유아교육", title: "그림책 놀이 82", author: "성은숙, 이미영, 이은주, 한혜전, 홍표선 (지은이)", note: "", img: "images/b118.jpg" },
+  { id: "b119", price: 21000, category: "유아교육", title: "놀이중심 교육과정", author: "정나라, 정유진 (지은이)", note: "", img: "images/b119.jpg" },
+  { id: "b120", price: 16500, category: "수업", title: "그림책 토론", author: "김준호, 김민경, 백지원, 조승연, 권현숙, 조형옥", note: "", img: "images/b120.jpg" },
+  { id: "b121", price: 16000, category: "교사성장", title: "격려수업", author: "린 로트, 바버라 멘덴홀 (지은이), 김성환 (옮긴이)", note: "", img: "images/b121.jpg" },
+  { id: "b122", price: 17000, category: "생활교육", title: "나랑 너랑 우리랑", author: "박광철, 박현웅, 임대진, 공창수, 황정회, 정유진", note: "", img: "images/b122.jpg" },
+  { id: "b123", price: 16500, category: "교사성장", title: "서준호 선생님의 토닥토닥", author: "서준호, 노동현", note: "", img: "images/b123.jpg" },
+  { id: "b124", price: 17000, category: "교사성장", title: "교사, 여행에서 나를 찾다", author: "차승민", note: "", img: "images/b124.jpg" },
+  { id: "b125", price: 17000, category: "수업", title: "토론이 수업이 되려면", author: "경기도토론교육연구회", note: "", img: "images/b125.jpg" },
+  { id: "b126", price: 16500, category: "생활교육", title: "그림책 학급운영", author: "그림책사랑교사모임", note: "", img: "images/b126.jpg" },
+  { id: "b127", price: 18000, category: "유아교육", title: "놀이로 풀어보는 유치원 학급운영", author: "정유진, 정나라 (지은이)", note: "", img: "images/b127.jpg" },
+  { id: "b128", price: 17000, category: "생활교육", title: "회복적 생활교육으로 학급을 운영하다", author: "강현경, 김승아, 김준호, 노슬기, 박수미, 이현주, 전안나, 한득재", note: "", img: "images/b128.jpg" },
+  { id: "b129", price: 16500, category: "교수평기", title: "과정중심평가", author: "김덕년, 강민서, 박병두, 김진영, 최우성, 연현정, 전소영", note: "", img: "images/b129.jpg" },
+  { id: "b130", price: 18000, category: "유아교육", title: "유치원 학급운영 어떻게 할까?", author: "뿌리 깊은 유치원 교사 연구회 (지은이)", note: "", img: "images/b130.jpg" },
+  { id: "b131", price: 13000, category: "그림책", title: "제라드의 우주쉼터", author: "제인 넬슨 (지은이), 빌 쇼어 (그림), 김성환 (옮긴이)", note: "", img: "images/b131.jpg" },
+  { id: "b132", price: 16500, category: "생활교육", title: "학급긍정훈육법 : 실천편", author: "PD 코리아", note: "", img: "images/b132.jpg" }
 ];
+
+/* step: 0 = 입력 없음(관리자 목록 전용), 2 = 받는 분 정보 화면, 3 = 배송지 화면 */
+var FIELDS = [
+  { key: "books", label: "주문 도서",     req: false, type: "text", step: 0, max: 1000 },
+  { key: "total", label: "총 금액",       req: false, type: "money", step: 0 },
+  { key: "name",  label: "이름",          req: true,  type: "text", step: 2, ph: "홍길동", max: 100 },
+  { key: "phone", label: "전화번호",      req: true,  type: "tel",  step: 2, ph: "010-1234-5678", max: 20 },
+  { key: "zip",   label: "우편번호",      req: false, type: "text", step: 3, ph: "06236", max: 20 },
+  { key: "addr",  label: "주소",          req: true,  type: "text", step: 3, ph: "서울특별시 강남구 테헤란로 123", max: 300 },
+  { key: "addr2", label: "상세주소",      req: false, type: "text", step: 3, ph: "101동 1001호", max: 300 },
+  { key: "memo",  label: "배송 요청사항", req: false, type: "area", step: 3, ph: "부재 시 문 앞에 놓아주세요", max: 500 }
+];
+
+var STEP_LABELS = ["1 도서 선택", "2 받는 분", "3 배송지"];
 
 var app = document.getElementById("app");
 var TOKEN_KEY = "ship_admin_token";
+var state = { cart: {}, info: {}, q: "", cat: "전체" };
 
 /* ---------- 공통 유틸 ---------- */
 function el(tag, attrs, kids) {
@@ -150,7 +301,6 @@ function baseHeaders(withToken) {
   if (withToken) {
     h["Authorization"] = "Bearer " + getToken();
   } else if (CONFIG.SUPABASE_ANON_KEY.indexOf("sb_") !== 0) {
-    /* 구형 anon 키(eyJ...)는 JWT 이므로 Authorization 에도 함께 보냄. 신형 sb_publishable 키는 apikey 헤더만 사용 */
     h["Authorization"] = "Bearer " + CONFIG.SUPABASE_ANON_KEY;
   }
   return h;
@@ -163,26 +313,221 @@ function fmtDate(iso) {
          pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
 }
 
+/* 표지 이미지 주소 검사: https:// 주소, 저장소 안의 상대경로(images/b1.jpg), data:image 만 허용 */
+function validImg(src) {
+  if (!src) return false;
+  if (src.indexOf("https://") === 0 || src.indexOf("data:image/") === 0) return true;
+  return src.indexOf(":") < 0 && src.indexOf("//") !== 0;
+}
+
+function money(n) {
+  return Number(n || 0).toLocaleString("ko-KR") + "원";
+}
+var HAS_PRICE = BOOKS.some(function (b) { return b.price > 0; });
+
+/* ---------- 장바구니 ---------- */
+function cartKinds() {
+  return BOOKS.filter(function (b) { return state.cart[b.id]; });
+}
+function cartTotal() {
+  var n = 0;
+  cartKinds().forEach(function (b) { n += state.cart[b.id]; });
+  return n;
+}
+function cartAmount() {
+  var sum = 0;
+  cartKinds().forEach(function (b) { sum += (b.price || 0) * state.cart[b.id]; });
+  return sum;
+}
+function cartLines() {
+  return cartKinds().map(function (b) {
+    return b.title + (CONFIG.ALLOW_QUANTITY ? " × " + state.cart[b.id] : "");
+  });
+}
+
+function stepBar(current) {
+  var bar = el("div", { class: "steps" });
+  STEP_LABELS.forEach(function (t, i) {
+    var n = i + 1;
+    var cls = "st" + (n === current ? " on" : (n < current ? " done" : ""));
+    bar.appendChild(el("div", { class: cls, text: t }));
+  });
+  return bar;
+}
+
 /* ---------- 설정 안내 화면 ---------- */
 function renderSetup() {
   app.className = "wrap";
   app.textContent = "";
   app.appendChild(el("div", { class: "card" }, [
     el("h1", { text: "초기 설정이 필요합니다" }),
-    el("p", { class: "sub", text: "index.html 상단의 CONFIG 에 SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL 을 입력해 주세요. 자세한 순서는 파일 상단 주석에 있습니다." })
+    el("p", { class: "sub", text: "index.html 상단의 CONFIG 에 SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_EMAIL 을 입력해 주세요." })
   ]));
 }
 
-/* ---------- 입력 페이지 ---------- */
-function renderForm() {
+/* ---------- 1단계: 도서 선택 ---------- */
+function renderBooks() {
   app.className = "wrap";
   app.textContent = "";
+
   var card = el("div", { class: "card" });
+  card.appendChild(stepBar(1));
   card.appendChild(el("h1", { text: CONFIG.TITLE }));
-  card.appendChild(el("p", { class: "sub", text: CONFIG.DESC }));
+  card.appendChild(el("p", { class: "sub", text: CONFIG.DESC + (CONFIG.ALLOW_QUANTITY ? " 여러 권도 선택할 수 있어요." : "") }));
+
+  var cats = ["전체"];
+  BOOKS.forEach(function (b) {
+    if (b.category && cats.indexOf(b.category) < 0) cats.push(b.category);
+  });
+
+  var search = el("input", { type: "search", class: "find", placeholder: "도서 제목 검색", "aria-label": "도서 제목 검색" });
+  search.value = state.q;
+  var chips = el("div", { class: "chips" });
+  var cnt = el("div", { class: "cnt" });
+  var list = el("div");
+  var summary = el("div", { class: "sum" });
+  var msg = el("div", { class: "msg err" });
+  var next = el("button", { class: "full", text: "다음" });
+
+  function setQty(id, q) {
+    if (q <= 0) delete state.cart[id];
+    else state.cart[id] = Math.min(q, CONFIG.MAX_QTY);
+    draw();
+  }
+
+  function drawChips() {
+    chips.textContent = "";
+    cats.forEach(function (c) {
+      var chip = el("button", { type: "button", class: "chip" + (state.cat === c ? " on" : ""), text: c });
+      chip.onclick = function () { state.cat = c; drawChips(); draw(); };
+      chips.appendChild(chip);
+    });
+  }
+
+  function visibleBooks() {
+    var kw = state.q.trim().toLowerCase();
+    return BOOKS.filter(function (b) {
+      if (state.cat !== "전체" && b.category !== state.cat) return false;
+      if (!kw) return true;
+      return (b.title + " " + (b.author || "")).toLowerCase().indexOf(kw) > -1;
+    });
+  }
+
+  function draw() {
+    list.textContent = "";
+    var shown = visibleBooks();
+    cnt.textContent = (state.cat !== "전체" || state.q.trim()) ? "검색 결과 " + shown.length + "종" : "전체 " + BOOKS.length + "종";
+    if (!shown.length) {
+      list.appendChild(el("div", { class: "empty", text: "조건에 맞는 도서가 없습니다. 검색어나 분류를 바꿔 보세요." }));
+    }
+    shown.forEach(function (b) {
+      var qty = state.cart[b.id] || 0;
+      var row = el("div", { class: "book" + (qty ? " sel" : "") });
+      row.appendChild(el("div", { class: "chk", text: qty ? "✓" : "" }));
+
+      if (validImg(b.img)) {
+        row.appendChild(el("img", { class: "thumb", src: b.img, alt: b.title, loading: "lazy" }));
+      } else {
+        row.appendChild(el("div", { class: "thumb ph", text: b.title.charAt(0), "aria-hidden": "true" }));
+      }
+
+      var info = el("div", { class: "binfo" });
+      info.appendChild(el("div", { class: "btitle", text: b.title }));
+      var meta = el("div", { class: "bmeta" });
+      if (b.category) meta.appendChild(el("span", { class: "tag", text: b.category }));
+      if (b.author) meta.appendChild(document.createTextNode(b.author));
+      info.appendChild(meta);
+      if (b.note) info.appendChild(el("div", { class: "bmeta", text: b.note }));
+      if (HAS_PRICE && b.price > 0) {
+        var pt = money(b.price);
+        if (qty > 1 && CONFIG.ALLOW_QUANTITY) pt += " × " + qty + " = " + money(b.price * qty);
+        info.appendChild(el("div", { class: "price", text: pt }));
+      }
+      row.appendChild(info);
+
+      if (qty && CONFIG.ALLOW_QUANTITY) {
+        var q = el("div", { class: "qty" });
+        var minus = el("button", { type: "button", text: "−", "aria-label": "수량 줄이기" });
+        var plus = el("button", { type: "button", text: "+", "aria-label": "수량 늘리기" });
+        var box = el("input", { type: "text", "inputmode": "numeric", "aria-label": b.title + " 수량", maxlength: "3" });
+        box.value = String(qty);
+        q.onclick = function (e) { e.stopPropagation(); };
+        minus.onclick = function (e) { e.stopPropagation(); setQty(b.id, qty - 1); };
+        plus.onclick = function (e) { e.stopPropagation(); setQty(b.id, qty + 1); };
+        box.onfocus = function () { box.select(); };
+        box.oninput = function () { box.value = box.value.replace(/\D/g, ""); };
+        box.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); box.blur(); } };
+        box.onchange = function () {
+          var n = parseInt(box.value, 10);
+          if (!n || n < 1) n = 1;
+          if (n > CONFIG.MAX_QTY) n = CONFIG.MAX_QTY;
+          setQty(b.id, n);
+        };
+        q.appendChild(minus);
+        q.appendChild(box);
+        q.appendChild(plus);
+        q.appendChild(el("small", { text: "권" }));
+        row.appendChild(q);
+      }
+
+      row.onclick = function () { setQty(b.id, qty ? 0 : 1); };
+      list.appendChild(row);
+    });
+
+    summary.textContent = "";
+    if (!cartTotal()) {
+      summary.appendChild(el("span", { text: "선택한 도서가 없습니다." }));
+    } else {
+      summary.appendChild(el("b", { text: "선택한 도서 " + cartKinds().length + "종 / 총 " + cartTotal() + "권" }));
+      summary.appendChild(el("span", { text: cartLines().join(", ") }));
+      if (HAS_PRICE) summary.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
+    }
+  }
+
+  next.onclick = function () {
+    if (!cartTotal()) {
+      msg.textContent = "도서를 하나 이상 선택해 주세요.";
+      return;
+    }
+    renderInfo(2);
+  };
+
+  search.oninput = function () { state.q = search.value; draw(); };
+
+  card.appendChild(search);
+  if (cats.length > 2) card.appendChild(chips);
+  card.appendChild(cnt);
+  card.appendChild(list);
+  card.appendChild(el("div", { class: "dock" }, [summary, next, msg]));
+  app.appendChild(card);
+  drawChips();
+  draw();
+}
+
+/* ---------- 2·3단계: 받는 분 정보 / 배송지 ---------- */
+function renderInfo(step) {
+  app.className = "wrap";
+  app.textContent = "";
+
+  var card = el("div", { class: "card" });
+  card.appendChild(stepBar(step));
+  card.appendChild(el("h1", { text: step === 2 ? "받는 분 정보" : "배송지 입력" }));
+  card.appendChild(el("p", { class: "sub", text: step === 2 ? "이름과 연락처를 입력해 주세요." : "도서를 받으실 주소를 입력해 주세요." }));
+
+  if (step === 3) {
+    var box = el("div", { class: "sum" });
+    box.appendChild(el("b", { text: "주문 도서" }));
+    box.appendChild(el("span", { text: cartLines().join(", ") }));
+    if (HAS_PRICE) box.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
+    var who = el("div", { style: "margin-top:6px" });
+    who.textContent = "받는 분: " + (state.info.name || "") + " / " + (state.info.phone || "");
+    box.appendChild(who);
+    card.appendChild(box);
+  }
 
   var inputs = {};
-  FIELDS.forEach(function (f) {
+  var mine = FIELDS.filter(function (f) { return f.step === step; });
+  mine.forEach(function (f) {
     var lab = el("label", { text: f.label });
     if (f.req) lab.appendChild(el("i", { text: " *" }));
     var inp = el(f.type === "area" ? "textarea" : "input", { placeholder: f.ph || "", maxlength: String(f.max || 300) });
@@ -191,67 +536,90 @@ function renderForm() {
       inp.setAttribute("inputmode", "numeric");
       inp.oninput = function () { inp.value = formatPhone(inp.value); };
     }
+    inp.value = state.info[f.key] || "";
     inputs[f.key] = inp;
     card.appendChild(lab);
     card.appendChild(inp);
   });
 
   var msg = el("div", { class: "msg" });
-  var btn = el("button", { class: "full", text: "제출하기" });
+  var back = el("button", { class: "ghost", type: "button", text: "이전" });
+  var go = el("button", { type: "button", text: step === 2 ? "다음" : "제출하기" });
 
-  btn.onclick = function () {
-    var data = {};
+  function collect() {
     var i, f, v;
-    for (i = 0; i < FIELDS.length; i++) {
-      f = FIELDS[i];
+    for (i = 0; i < mine.length; i++) {
+      f = mine[i];
       v = inputs[f.key].value.trim();
+      state.info[f.key] = v;
       if (f.req && !v) {
         msg.className = "msg err";
         msg.textContent = f.label + "을(를) 입력해 주세요.";
         inputs[f.key].focus();
-        return;
+        return false;
       }
-      data[f.key] = v;
     }
-    if (data.phone.replace(/\D/g, "").length < 9) {
+    if (step === 2 && state.info.phone.replace(/\D/g, "").length < 9) {
       msg.className = "msg err";
       msg.textContent = "전화번호를 정확히 입력해 주세요.";
       inputs.phone.focus();
-      return;
+      return false;
     }
+    return true;
+  }
 
-    btn.disabled = true;
-    msg.className = "msg";
-    msg.textContent = "제출 중…";
-
-    var headers = baseHeaders(false);
-    headers["Prefer"] = "return=minimal";
-
-    fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify(data)
-    }).then(function (res) {
-      if (!res.ok) throw new Error("submit failed");
-      renderDone();
-    }).catch(function () {
-      btn.disabled = false;
-      msg.className = "msg err";
-      msg.textContent = "제출에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+  back.onclick = function () {
+    FIELDS.filter(function (f) { return f.step === step; }).forEach(function (f) {
+      state.info[f.key] = inputs[f.key].value.trim();
     });
+    if (step === 2) renderBooks(); else renderInfo(2);
   };
 
-  card.appendChild(btn);
+  go.onclick = function () {
+    if (!collect()) return;
+    if (step === 2) { renderInfo(3); return; }
+    submitOrder(go, msg);
+  };
+
+  card.appendChild(el("div", { class: "row2" }, [back, go]));
   card.appendChild(msg);
   app.appendChild(card);
+}
+
+function submitOrder(btn, msg) {
+  var data = { books: cartLines().join(", "), total: cartAmount() };
+  FIELDS.forEach(function (f) {
+    if (f.step) data[f.key] = state.info[f.key] || "";
+  });
+
+  btn.disabled = true;
+  msg.className = "msg";
+  msg.textContent = "제출 중…";
+
+  var headers = baseHeaders(false);
+  headers["Prefer"] = "return=minimal";
+
+  fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders", {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(data)
+  }).then(function (res) {
+    if (!res.ok) throw new Error("submit failed");
+    state = { cart: {}, info: {}, q: "", cat: "전체" };
+    renderDone();
+  }).catch(function () {
+    btn.disabled = false;
+    msg.className = "msg err";
+    msg.textContent = "제출에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+  });
 }
 
 function renderDone() {
   app.textContent = "";
   app.appendChild(el("div", { class: "card" }, [
-    el("h1", { text: "제출이 완료되었습니다 ✅" }),
+    el("h1", { text: "주문이 접수되었습니다 ✅" }),
     el("p", { class: "sub", text: "입력해 주신 정보가 접수되었습니다. 감사합니다." }),
-    el("button", { class: "ghost", text: "다른 정보 추가 입력", onclick: renderForm })
+    el("button", { class: "ghost", text: "처음으로", onclick: renderBooks })
   ]));
 }
 
@@ -288,17 +656,21 @@ function renderLogin() {
   btn.onclick = submit;
   pw.onkeydown = function (e) { if (e.key === "Enter") submit(); };
 
-  var card = el("div", { class: "card" }, [
+  app.appendChild(el("div", { class: "card" }, [
     el("h1", { text: "관리자 로그인" }),
     el("label", { text: "비밀번호" }),
     pw, btn, msg,
-    el("div", { class: "msg" }, [el("a", { href: "#", text: "← 입력 페이지로", style: "color:var(--ac)" })])
-  ]);
-  app.appendChild(card);
+    el("div", { class: "msg" }, [el("a", { href: "#", text: "← 주문 페이지로", style: "color:var(--ac)" })])
+  ]));
   pw.focus();
 }
 
 /* ---------- 관리자: 목록 ---------- */
+function cellText(f, r) {
+  if (f.type === "money") return money(r[f.key]);
+  return String(r[f.key] || "");
+}
+
 function renderAdmin() {
   if (!getToken()) { renderLogin(); return; }
 
@@ -309,14 +681,14 @@ function renderAdmin() {
   var q = "";
 
   var count = el("strong", { text: "불러오는 중…" });
-  var search = el("input", { type: "search", placeholder: "이름·전화·주소 검색" });
+  var search = el("input", { type: "search", placeholder: "도서·이름·전화·주소 검색" });
   var dlBtn = el("button", { text: "엑셀 다운로드" });
   var outBtn = el("button", { class: "ghost", text: "로그아웃" });
   var msg = el("div", { class: "msg" });
   var tw = el("div", { class: "tw" });
 
   var bar = el("div", { class: "bar" }, [count, search, el("span", { class: "sp" }), dlBtn, outBtn]);
-  app.appendChild(el("h1", { text: "접수 현황" }));
+  app.appendChild(el("h1", { text: "주문 현황" }));
   app.appendChild(bar);
   app.appendChild(tw);
   app.appendChild(msg);
@@ -335,7 +707,9 @@ function renderAdmin() {
 
   function draw() {
     var list = visibleRows();
-    count.textContent = "총 " + rows.length + "건" + (list.length !== rows.length ? " (검색 " + list.length + "건)" : "");
+    var sum = 0;
+    list.forEach(function (r) { sum += Number(r.total || 0); });
+    count.textContent = "총 " + rows.length + "건" + (list.length !== rows.length ? " (검색 " + list.length + "건)" : "") + " · 합계 " + money(sum);
     tw.textContent = "";
     if (!list.length) {
       tw.appendChild(el("div", { class: "empty", text: "접수된 내역이 없습니다." }));
@@ -355,11 +729,12 @@ function renderAdmin() {
       row.appendChild(el("td", { text: String(i + 1) }));
       row.appendChild(el("td", { text: fmtDate(r.created_at) }));
       FIELDS.forEach(function (f) {
-        row.appendChild(el("td", { class: (f.key === "addr" || f.type === "area") ? "wr" : "", text: String(r[f.key] || "") }));
+        var wide = (f.key === "addr" || f.key === "books" || f.type === "area");
+        row.appendChild(el("td", { class: wide ? "wr" : "", text: cellText(f, r) }));
       });
       var del = el("button", { class: "del", text: "삭제" });
       del.onclick = function () {
-        if (!confirm(r.name + " 님의 정보를 삭제할까요?")) return;
+        if (!confirm(r.name + " 님의 주문을 삭제할까요?")) return;
         fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?id=eq." + encodeURIComponent(r.id), {
           method: "DELETE",
           headers: baseHeaders(true)
@@ -395,21 +770,23 @@ function renderAdmin() {
       msg.textContent = "엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.";
       return;
     }
-    var aoa = [["접수시각"].concat(FIELDS.map(function (f) { return f.label; }))];
+    var aoa = [["접수시각"].concat(FIELDS.map(function (f) { return f.type === "money" ? f.label + "(원)" : f.label; }))];
     list.forEach(function (r) {
-      aoa.push([fmtDate(r.created_at)].concat(FIELDS.map(function (f) { return String(r[f.key] || ""); })));
+      aoa.push([fmtDate(r.created_at)].concat(FIELDS.map(function (f) {
+        return f.type === "money" ? Number(r[f.key] || 0) : String(r[f.key] || "");
+      })));
     });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = aoa[0].map(function (h, c) {
       var w = 10;
-      aoa.forEach(function (a) { w = Math.max(w, Math.min(40, String(a[c]).length * 1.6)); });
+      aoa.forEach(function (a) { w = Math.max(w, Math.min(50, String(a[c]).length * 1.6)); });
       return { wch: w };
     });
     var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "배송정보");
+    XLSX.utils.book_append_sheet(wb, ws, "도서주문");
     var d = new Date();
     var stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
-    XLSX.writeFile(wb, "배송정보_" + stamp + ".xlsx");
+    XLSX.writeFile(wb, "도서주문_" + stamp + ".xlsx");
     msg.className = "msg ok";
     msg.textContent = "엑셀 파일을 만들었습니다.";
   };
@@ -427,7 +804,7 @@ function renderAdmin() {
   }).catch(function () {
     count.textContent = "불러오기 실패";
     msg.className = "msg err";
-    msg.textContent = "데이터를 불러오지 못했습니다. 설정(URL/키/정책)을 확인해 주세요.";
+    msg.textContent = "데이터를 불러오지 못했습니다. 설정(URL/키/정책/books 컬럼)을 확인해 주세요.";
   });
 }
 
@@ -435,7 +812,7 @@ function renderAdmin() {
 function route() {
   if (!isConfigured()) { renderSetup(); return; }
   if (location.hash === "#admin") renderAdmin();
-  else renderForm();
+  else renderBooks();
 }
 window.addEventListener("hashchange", route);
 route();
