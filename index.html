@@ -184,7 +184,8 @@ var CONFIG = {
   ADMIN_EMAIL: "sujeongkysc@gmail.com",         // 관리자 이메일
   TITLE: "도서 주문",
   DESC: "받고 싶은 도서를 선택해 주세요.",
-  SHOW_PRICE: false,
+  SHOW_PRICE: true,    // 도서별 정가 표시
+  SHOW_TOTAL: false,   // 총 금액 표시
   ALLOW_QUANTITY: true,    // true: 도서별 수량 선택 / false: 도서당 1권
   MAX_QTY: 999             // 도서 1종당 최대 수량
 };
@@ -686,8 +687,8 @@ function renderBooks() {
       ya.onclick = function (e) { e.stopPropagation(); };
       info.appendChild(ya);
       if (HAS_PRICE && b.price > 0) {
-        var pt = money(b.price);
-        if (qty > 1 && CONFIG.ALLOW_QUANTITY) pt += " × " + qty + " = " + money(b.price * qty);
+        var pt = "정가 " + money(b.price);
+        if (qty > 1 && CONFIG.ALLOW_QUANTITY && CONFIG.SHOW_TOTAL) pt += " × " + qty + " = " + money(b.price * qty);
         info.appendChild(el("div", { class: "price", text: pt }));
       }
       row.appendChild(info);
@@ -727,7 +728,7 @@ function renderBooks() {
     } else {
       summary.appendChild(el("b", { text: "선택한 도서 " + cartKinds().length + "종 / 총 " + cartTotal() + "권" }));
       summary.appendChild(el("span", { text: cartLines().join(", ") }));
-      if (HAS_PRICE) summary.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
+      if (HAS_PRICE && CONFIG.SHOW_TOTAL) summary.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
     }
   }
 
@@ -817,7 +818,7 @@ function renderInfo(step) {
     cartLines().forEach(function (ln) {
       box.appendChild(el("div", { class: "oline", text: ln }));
     });
-    if (HAS_PRICE) box.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
+    if (HAS_PRICE && CONFIG.SHOW_TOTAL) box.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
     var who = el("div", { style: "margin-top:6px" });
     who.textContent = "주문자: " + (state.info.name || "") + " / " + (state.info.phone || "");
     box.appendChild(who);
