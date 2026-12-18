@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://sujeongkysc-netizen.github.io/BookOrder/images/og.jpg">
 <meta name="description" content="교육과실천 도서 주문 시스템">
-<title>도서 주문</title>
+<title>교육과실천 도서 주문 시스템</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <style>
@@ -1545,7 +1545,7 @@ function renderAdmin() {
 function route() {
   if (!isConfigured()) { renderSetup(); return; }
   var adm = location.hash === "#admin";
-  document.title = adm ? "도서 주문 관리자 시스템" : "도서 주문";
+  document.title = adm ? "도서 주문 관리자 시스템" : "교육과실천 도서 주문 시스템";
   var tl = document.querySelector(".top span");
   if (tl) tl.textContent = adm ? "도서 주문 관리자 시스템" : "도서 주문 시스템";
   if (adm) renderAdmin();
