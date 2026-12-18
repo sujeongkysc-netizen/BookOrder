@@ -977,10 +977,61 @@ function setCell(xml, ref, spec, style) {
   return xml.slice(0, m.index) + out + xml.slice(m.index + m[0].length);
 }
 
+/* 도서가 14종을 넘으면 항목 줄을 늘어난 만큼 복제해서 끼워 넣습니다. */
+function expandQuoteRows(sheet, add) {
+  var FIRST_SHIFT = 34, CLONE_FROM = 33;
+  var rowRe = /<row r="(\d+)"[\s\S]*?<\/row>/g, m, tpl = null, out = "", last = 0;
+  var all = [];
+  while ((m = rowRe.exec(sheet)) !== null) all.push({ r: parseInt(m[1], 10), xml: m[0], start: m.index, end: m.index + m[0].length });
+  function reRow(xml, from, to) {
+    return xml.replace(new RegExp('<row r="' + from + '"'), '<row r="' + to + '"')
+      .replace(new RegExp('(<c r="[A-Z]+)' + from + '"', "g"), "$1" + to + '"');
+  }
+  all.forEach(function (row) {
+    if (row.r === CLONE_FROM) tpl = row.xml;
+  });
+  all.forEach(function (row) {
+    out += sheet.slice(last, row.start);
+    last = row.end;
+    if (row.r < FIRST_SHIFT) {
+      out += row.xml;
+      return;
+    }
+    if (row.r === FIRST_SHIFT) {
+      var k;
+      for (k = 1; k <= add; k++) {
+        var cl = reRow(tpl, CLONE_FROM, CLONE_FROM + k);
+        cl = cl.replace(/(<c r="B\d+"[^>]*>)<v>\d+<\/v>/, "$1<v>" + (CLONE_FROM + k - 20) + "</v>");
+        out += cl;
+      }
+    }
+    out += reRow(row.xml, row.r, row.r + add);
+  });
+  out += sheet.slice(last);
+  sheet = out;
+
+  /* 병합된 칸: 아래쪽은 밀고, 새 줄에는 도서 줄과 같은 병합을 추가 */
+  var extra = [];
+  sheet = sheet.replace(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g, function (all2, c1, r1, c2, r2) {
+    r1 = parseInt(r1, 10); r2 = parseInt(r2, 10);
+    if (r1 === CLONE_FROM && r2 === CLONE_FROM) {
+      for (var k2 = 1; k2 <= add; k2++) extra.push('<mergeCell ref="' + c1 + (CLONE_FROM + k2) + ":" + c2 + (CLONE_FROM + k2) + '"/>');
+    }
+    if (r1 >= FIRST_SHIFT) r1 += add;
+    if (r2 >= FIRST_SHIFT) r2 += add;
+    return '<mergeCell ref="' + c1 + r1 + ":" + c2 + r2 + '"/>';
+  });
+  var mc = /<mergeCells count="(\d+)">/.exec(sheet);
+  sheet = sheet.replace(mc[0], '<mergeCells count="' + (parseInt(mc[1], 10) + extra.length) + '">').replace("</mergeCells>", extra.join("") + "</mergeCells>");
+  sheet = sheet.replace(/<dimension ref="A1:AN(\d+)"\/>/, function (x, n) { return '<dimension ref="A1:AN' + (parseInt(n, 10) + add) + '"/>'; });
+  return sheet;
+}
+
 function buildQuote(JSZip, order, discPct, today) {
   var items = parseOrderBooks(order.books);
   if (!items.length) return Promise.reject(new Error("no items"));
-  if (items.length > QUOTE_MAX_ITEMS) return Promise.reject(new Error("too many items"));
+  var slots = Math.max(QUOTE_MAX_ITEMS, items.length);
+  var add = slots - QUOTE_MAX_ITEMS;
   return JSZip.loadAsync(QUOTE_TPL_B64, { base64: true }).then(function (zip) {
     return Promise.all([
       zip.file("xl/worksheets/sheet1.xml").async("string"),
@@ -988,6 +1039,12 @@ function buildQuote(JSZip, order, discPct, today) {
       zip.file("xl/workbook.xml").async("string")
     ]).then(function (parts) {
       var sheet = parts[0], styles = parts[1], wbx = parts[2];
+      if (add > 0) {
+        sheet = expandQuoteRows(sheet, add);
+        wbx = wbx.replace(/\$AN\$(\d+)</, function (x, n) { return "$AN$" + (parseInt(n, 10) + add) + "<"; });
+      }
+      var lastItemRow = QUOTE_FIRST_ROW + slots - 1;
+      var totalRow = 36 + add;
 
       /* 도서명 칸용 서식: 기존 서식을 복제해 '칸에 맞춰 글자 줄이기'만 켭니다 */
       var cm = /<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/.exec(styles);
@@ -999,22 +1056,23 @@ function buildQuote(JSZip, order, discPct, today) {
       var rate = (100 - discPct) / 100, total = 0, i, r;
       sheet = setCell(sheet, "F8", { t: "str", v: order.name || "" });
       sheet = setCell(sheet, "F16", { t: "str", v: (today.getFullYear() % 100) + "년" + (today.getMonth() + 1) + "월" + today.getDate() + "일" });
-      for (i = 0; i < QUOTE_MAX_ITEMS; i++) {
+      for (i = 0; i < slots; i++) {
         r = QUOTE_FIRST_ROW + i;
         ["C", "P", "R", "S", "Z", "AH"].forEach(function (col) { sheet = setCell(sheet, col + r, null); });
+        sheet = setCell(sheet, "B" + r, { t: "num", v: i + 1 }, "35");
         if (i < items.length) {
           var it = items[i], unit = Math.round(it.list * rate), sum = unit * it.qty;
           total += sum;
           sheet = setCell(sheet, "C" + r, { t: "str", v: it.title }, titleStyle);
-          sheet = setCell(sheet, "P" + r, { t: "str", v: "원" });
-          sheet = setCell(sheet, "R" + r, { t: "num", v: it.qty }, i < QUOTE_MAX_ITEMS - 1 ? "32" : undefined);
-          sheet = setCell(sheet, "S" + r, { t: "num", v: unit });
-          sheet = setCell(sheet, "Z" + r, { t: "f", f: "S" + r + "*R" + r, v: sum });
-          sheet = setCell(sheet, "AH" + r, { t: "str", v: "정가 " + fmtPct(100 - discPct) + "%" }, i < QUOTE_MAX_ITEMS - 1 ? "37" : undefined);
+          sheet = setCell(sheet, "P" + r, { t: "str", v: "원" }, "32");
+          sheet = setCell(sheet, "R" + r, { t: "num", v: it.qty }, "32");
+          sheet = setCell(sheet, "S" + r, { t: "num", v: unit }, "36");
+          sheet = setCell(sheet, "Z" + r, { t: "f", f: "S" + r + "*R" + r, v: sum }, "36");
+          sheet = setCell(sheet, "AH" + r, { t: "str", v: "정가 " + fmtPct(100 - discPct) + "%" }, "37");
         }
       }
-      sheet = setCell(sheet, "M36", { t: "f", f: "SUM(Z" + QUOTE_FIRST_ROW + ":AG" + (QUOTE_FIRST_ROW + QUOTE_MAX_ITEMS - 1) + ")", v: total });
-      sheet = setCell(sheet, "F14", { t: "f", f: "M36", v: total });
+      sheet = setCell(sheet, "M" + totalRow, { t: "f", f: "SUM(Z" + QUOTE_FIRST_ROW + ":AG" + lastItemRow + ")", v: total });
+      sheet = setCell(sheet, "F14", { t: "f", f: "M" + totalRow, v: total });
       wbx = wbx.replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"');
 
       zip.file("xl/worksheets/sheet1.xml", sheet);
@@ -1106,9 +1164,7 @@ function renderAdmin() {
           : (r.name || "") + " 님 견적서를 만들었습니다. (정가 " + (100 - disc) + "%, 합계 " + money(res.total) + ")";
       }).catch(function (e) {
         msg.className = "msg err";
-        msg.textContent = e && e.message === "too many items"
-          ? "도서가 14종을 넘어 견적서 양식에 다 담을 수 없습니다."
-          : "견적서를 만들지 못했습니다. 주문 도서 내용을 확인해 주세요.";
+        msg.textContent = "견적서를 만들지 못했습니다. 주문 도서 내용을 확인해 주세요.";
       }).then(function () { btn.disabled = false; });
     }
 
