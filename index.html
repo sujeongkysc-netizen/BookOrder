@@ -560,13 +560,6 @@ function renderBooks() {
 
   var card = el("div", { class: "card" });
   card.appendChild(stepBar(1));
-  card.appendChild(el("a", {
-    class: "y24",
-    href: yes24Url("교육과실천", true),
-    target: "_blank",
-    rel: "noopener noreferrer",
-    text: "📖 YES24 도서 정보 보기"
-  }));
   card.appendChild(el("h1", { text: CONFIG.TITLE }));
   card.appendChild(el("p", { class: "sub", text: CONFIG.DESC + (CONFIG.ALLOW_QUANTITY ? " 여러 권도 선택할 수 있어요." : "") }));
 
