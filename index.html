@@ -1141,6 +1141,7 @@ function renderAdmin() {
   var q = "";
   var fv = "all";
   var openRows = {};
+  var sel = {};
 
   var count = el("strong", { text: "불러오는 중…" });
   var search = el("input", { type: "search", placeholder: "도서·이름·전화·주소 검색" });
@@ -1314,7 +1315,10 @@ function renderAdmin() {
     list.forEach(function (r) { sum += Number(r.total || 0); });
     var nDone = rows.filter(function (r) { return r.shipped; }).length;
     count.textContent = "총 " + rows.length + "건 (발송완료 " + nDone + " · 미발송 " + (rows.length - nDone) + ")" + (list.length !== rows.length ? " · 표시 " + list.length + "건" : "");
+    var keepT = tw.scrollTop, keepL = tw.scrollLeft;
     tw.textContent = "";
+    var nSel = rows.filter(function (r) { return sel[r.id]; }).length;
+    dlBtn.textContent = nSel ? "선택한 " + nSel + "건 엑셀 다운로드" : "엑셀 다운로드";
     if (!list.length) {
       tw.appendChild(el("div", { class: "empty", text: "접수된 내역이 없습니다." }));
       return;
@@ -1350,6 +1354,14 @@ function renderAdmin() {
     }
 
     var tr = el("tr");
+    var allOn = list.length && list.every(function (r) { return sel[r.id]; });
+    var allChk = el("input", { type: "checkbox", "aria-label": "전체 선택", title: "표시된 주문 전체 선택/해제" });
+    allChk.checked = !!allOn;
+    allChk.onchange = function () {
+      list.forEach(function (r) { if (allChk.checked) sel[r.id] = true; else delete sel[r.id]; });
+      draw();
+    };
+    tr.appendChild(el("th", {}, [allChk]));
     ["#", "발송완료", "접수시각", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
       tr.appendChild(el("th", { text: h }));
     });
@@ -1360,6 +1372,15 @@ function renderAdmin() {
     list.forEach(function (r, i) {
       var row = el("tr");
       if (r.shipped) row.className = "done";
+      var pick = el("input", { type: "checkbox", "aria-label": (r.name || "") + " 엑셀 선택" });
+      pick.checked = !!sel[r.id];
+      pick.onchange = function () {
+        if (pick.checked) sel[r.id] = true; else delete sel[r.id];
+        var n = rows.filter(function (x) { return sel[x.id]; }).length;
+        dlBtn.textContent = n ? "선택한 " + n + "건 엑셀 다운로드" : "엑셀 다운로드";
+        allChk.checked = list.every(function (x) { return sel[x.id]; });
+      };
+      row.appendChild(el("td", {}, [pick]));
       row.appendChild(el("td", { text: String(i + 1) }));
 
       var chk = el("input", { type: "checkbox", "aria-label": (r.name || "") + " 발송 완료" });
@@ -1369,7 +1390,7 @@ function renderAdmin() {
         var patch = { shipped: on, shipped_at: on ? new Date().toISOString() : null };
         chk.disabled = true;
         var hh = baseHeaders(true);
-        hh["Prefer"] = "return=minimal";
+        hh["Prefer"] = "return=representation";
         fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?id=eq." + encodeURIComponent(r.id), {
           method: "PATCH",
           headers: hh,
@@ -1377,6 +1398,10 @@ function renderAdmin() {
         }).then(function (res) {
           if (res.status === 401) { logout(); return; }
           if (!res.ok) throw new Error("update failed");
+          return res.json();
+        }).then(function (upd) {
+          if (upd === undefined) return;
+          if (!upd || !upd.length) throw new Error("no row updated");
           r.shipped = on;
           r.shipped_at = patch.shipped_at;
           msg.className = "msg ok";
@@ -1386,7 +1411,7 @@ function renderAdmin() {
           chk.checked = !on;
           chk.disabled = false;
           msg.className = "msg err";
-          msg.textContent = "발송 상태를 저장하지 못했습니다. (Supabase에 shipped 컬럼과 수정 권한 SQL이 적용되었는지 확인해 주세요.)";
+          msg.textContent = "발송 상태가 저장되지 않았습니다. (Supabase 수정 권한 설정을 확인해야 합니다. 안내드린 SQL을 실행해 주세요.)";
         });
       };
       var shp = el("div", { class: "shp" }, [chk]);
@@ -1435,6 +1460,7 @@ function renderAdmin() {
           if (res.status === 401) { logout(); return; }
           if (!res.ok) throw new Error("delete failed");
           rows = rows.filter(function (x) { return x.id !== r.id; });
+          delete sel[r.id];
           draw();
         }).catch(function () {
           msg.className = "msg err";
@@ -1446,6 +1472,7 @@ function renderAdmin() {
     });
     table.appendChild(tb);
     tw.appendChild(table);
+    tw.scrollTop = keepT; tw.scrollLeft = keepL;
   }
 
   search.oninput = function () { q = search.value.trim(); draw(); };
@@ -1453,7 +1480,8 @@ function renderAdmin() {
   outBtn.onclick = logout;
 
   dlBtn.onclick = function () {
-    var list = visibleRows();
+    var picked = rows.filter(function (r) { return sel[r.id]; });
+    var list = picked.length ? picked : visibleRows();
     if (!list.length) {
       msg.className = "msg err";
       msg.textContent = "내보낼 데이터가 없습니다.";
@@ -1481,7 +1509,7 @@ function renderAdmin() {
     var stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
     XLSX.writeFile(wb, "도서주문_" + stamp + ".xlsx");
     msg.className = "msg ok";
-    msg.textContent = "엑셀 파일을 만들었습니다.";
+    msg.textContent = "엑셀 파일을 만들었습니다. (" + list.length + "건" + (picked.length ? ", 선택한 주문만" : ", 현재 표시된 주문 전체") + ")";
   };
 
   fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?select=*&order=created_at.desc", {
