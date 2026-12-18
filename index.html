@@ -111,7 +111,7 @@ td.wr{white-space:normal;min-width:220px}
 .qbtn:disabled{opacity:.5;cursor:default}
 .qrow2{display:flex;gap:6px;align-items:center}
 .qsel{width:auto;padding:4px 6px;font-size:.78rem;border-radius:8px}
-.shp{display:flex;align-items:center;gap:8px}
+.shp{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .shp input{width:20px;height:20px;padding:0;accent-color:var(--ok);cursor:pointer}
 .shp small{color:var(--mut);font-size:.75rem}
 tr.done td{background:var(--soft)}
@@ -1150,8 +1150,8 @@ function renderAdmin() {
   var msg = el("div", { class: "msg" });
   var tw = el("div", { class: "tw" });
 
-  var flt = el("select", { class: "flt", "aria-label": "발송 상태 필터" });
-  [["all", "전체"], ["todo", "미발송"], ["done", "발송완료"]].forEach(function (o) {
+  var flt = el("select", { class: "flt", "aria-label": "배송 상태 필터" });
+  [["all", "전체"], ["todo", "배송전"], ["done", "배송완료"]].forEach(function (o) {
     flt.appendChild(el("option", { value: o[0], text: o[1] }));
   });
   var bar = el("div", { class: "bar" }, [count, search, flt, el("span", { class: "sp" }), dlBtn, outBtn]);
@@ -1314,7 +1314,7 @@ function renderAdmin() {
     var sum = 0;
     list.forEach(function (r) { sum += Number(r.total || 0); });
     var nDone = rows.filter(function (r) { return r.shipped; }).length;
-    count.textContent = "총 " + rows.length + "건 (발송완료 " + nDone + " · 미발송 " + (rows.length - nDone) + ")" + (list.length !== rows.length ? " · 표시 " + list.length + "건" : "");
+    count.textContent = "총 " + rows.length + "건 (배송완료 " + nDone + " · 배송전 " + (rows.length - nDone) + ")" + (list.length !== rows.length ? " · 표시 " + list.length + "건" : "");
     var keepT = tw.scrollTop, keepL = tw.scrollLeft;
     tw.textContent = "";
     var nSel = rows.filter(function (r) { return sel[r.id]; }).length;
@@ -1362,7 +1362,7 @@ function renderAdmin() {
       draw();
     };
     tr.appendChild(el("th", {}, [allChk]));
-    ["#", "발송완료", "접수시각", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
+    ["#", "배송 상태", "접수시각", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
       tr.appendChild(el("th", { text: h }));
     });
     var table = el("table");
@@ -1383,12 +1383,12 @@ function renderAdmin() {
       row.appendChild(el("td", {}, [pick]));
       row.appendChild(el("td", { text: String(i + 1) }));
 
-      var chk = el("input", { type: "checkbox", "aria-label": (r.name || "") + " 발송 완료" });
-      chk.checked = !!r.shipped;
-      chk.onchange = function () {
-        var on = chk.checked;
+      var d0 = el("button", { type: "button", class: "s0" + (r.shipped ? "" : " on"), text: "배송전" });
+      var d1 = el("button", { type: "button", class: "s1" + (r.shipped ? " on" : ""), text: "배송완료" });
+      function setShip(on) {
+        if (on === !!r.shipped) return;
         var patch = { shipped: on, shipped_at: on ? new Date().toISOString() : null };
-        chk.disabled = true;
+        d0.disabled = d1.disabled = true;
         var hh = baseHeaders(true);
         hh["Prefer"] = "return=representation";
         fetch(CONFIG.SUPABASE_URL + "/rest/v1/orders?id=eq." + encodeURIComponent(r.id), {
@@ -1405,16 +1405,17 @@ function renderAdmin() {
           r.shipped = on;
           r.shipped_at = patch.shipped_at;
           msg.className = "msg ok";
-          msg.textContent = (r.name || "") + " 님 주문을 " + (on ? "발송완료" : "미발송") + "로 표시했습니다.";
+          msg.textContent = (r.name || "") + " 님 주문을 " + (on ? "배송완료" : "배송전") + "으로 변경했습니다.";
           draw();
         }).catch(function () {
-          chk.checked = !on;
-          chk.disabled = false;
+          d0.disabled = d1.disabled = false;
           msg.className = "msg err";
-          msg.textContent = "발송 상태가 저장되지 않았습니다. (Supabase 수정 권한 설정을 확인해야 합니다. 안내드린 SQL을 실행해 주세요.)";
+          msg.textContent = "배송 상태가 저장되지 않았습니다. (Supabase 수정 권한 설정을 확인해야 합니다. 안내드린 SQL을 실행해 주세요.)";
         });
-      };
-      var shp = el("div", { class: "shp" }, [chk]);
+      }
+      d0.onclick = function () { setShip(false); };
+      d1.onclick = function () { setShip(true); };
+      var shp = el("div", { class: "shp" }, [el("div", { class: "sale" }, [d0, d1])]);
       if (r.shipped && r.shipped_at) shp.appendChild(el("small", { text: fmtDate(r.shipped_at) }));
       row.appendChild(el("td", {}, [shp]));
 
