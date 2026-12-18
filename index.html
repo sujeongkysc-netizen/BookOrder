@@ -302,7 +302,7 @@ var FIELDS = [
   { key: "memo",  label: "배송 요청사항 (배송 희망 일자, 보관 장소 등)", req: false, type: "area", step: 3, ph: "예) 12월 24일 오전 배송 희망, 부재 시 경비실에 맡겨 주세요", max: 500 }
 ];
 
-var STEP_LABELS = ["1 도서 선택", "2 받는 분", "3 배송지"];
+var STEP_LABELS = ["1 도서 선택", "2 주문자 정보", "3 배송지"];
 
 var app = document.getElementById("app");
 var TOKEN_KEY = "ship_admin_token";
@@ -757,7 +757,7 @@ function renderInfo(step) {
 
   var card = el("div", { class: "card" });
   card.appendChild(stepBar(step));
-  card.appendChild(el("h1", { text: step === 2 ? "받는 분 정보" : "배송지 입력" }));
+  card.appendChild(el("h1", { text: step === 2 ? "주문자 정보" : "배송지 입력" }));
   card.appendChild(el("p", { class: "sub", text: step === 2 ? "이름과 연락처를 입력해 주세요." : "도서를 받으실 주소를 입력해 주세요." }));
 
   if (step === 3) {
@@ -766,7 +766,7 @@ function renderInfo(step) {
     box.appendChild(el("span", { text: cartLines().join(", ") }));
     if (HAS_PRICE) box.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
     var who = el("div", { style: "margin-top:6px" });
-    who.textContent = "받는 분: " + (state.info.name || "") + " / " + (state.info.phone || "");
+    who.textContent = "주문자: " + (state.info.name || "") + " / " + (state.info.phone || "");
     box.appendChild(who);
     card.appendChild(box);
   }
