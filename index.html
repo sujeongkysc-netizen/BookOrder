@@ -95,6 +95,7 @@ td.wr{white-space:normal;min-width:220px}
 .pop h2{margin:0 0 18px;font-size:1.3rem;line-height:1.35}
 .pop ol{list-style:none;margin:0 0 18px;padding:0;text-align:left}
 .pop li{word-break:keep-all;background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:8px;line-height:1.55;font-size:.95rem}
+.pop .disc{font-weight:800;color:var(--ac);margin:0 0 14px;font-size:1.02rem;line-height:1.5;word-break:keep-all}
 .pop .thx{font-weight:700;margin:0 0 20px;font-size:1rem}
 .pop button{width:100%}
 .y24{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--ac);border-radius:12px;color:var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;text-decoration:none}
@@ -1568,9 +1569,9 @@ function showWelcome() {
     el("h2", { text: "한부라도 소중히 보내드립니다." }),
     el("ol", {}, [
       el("li", { text: "1. 학교, 도서관, 전문적학습공동체, 독서 모임 등 단체 주문의 경우 편하게 클릭" }),
-      el("li", { text: "2. 도서 주문 시 견적서를 이메일로 발송해 드립니다." }),
-      el("li", { text: "3. 도서 부수를 입력하시면 최대한 할인하여 보내드리겠습니다." })
+      el("li", { text: "2. 도서 주문 시 견적서를 이메일로 발송해 드립니다." })
     ]),
+    el("p", { class: "disc", text: "도서 주문시 최대한 할인하여 견적 드리겠습니다." }),
     el("p", { class: "thx", text: "기타 문의 : 02-2264-7775" }),
     ok
   ]));
