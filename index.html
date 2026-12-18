@@ -97,6 +97,15 @@ td.wr{white-space:normal;min-width:220px}
 .oline{margin-top:3px;line-height:1.45}
 .bl{line-height:1.45;margin-bottom:2px}
 .more{margin-top:4px;padding:3px 9px;font-size:.76rem;background:var(--soft);color:var(--ac);border:1px solid var(--ac);border-radius:8px;cursor:pointer}
+.tabs{display:flex;gap:6px;margin:8px 0 4px;border-bottom:2px solid var(--bd)}
+.tabs button{background:transparent;color:var(--mut);border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 18px;font-weight:700;margin-bottom:-2px}
+.tabs button.on{color:var(--ac);border-bottom-color:var(--ac)}
+.bk td.t{min-width:220px}.bk img{width:34px;height:48px;object-fit:cover;border-radius:3px;display:block}
+.bk tr.off td{opacity:.55}
+.sale{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.sale button{border:0;border-radius:0;background:var(--bg);color:var(--mut);padding:7px 12px;font-size:.85rem}
+.sale button.on.s1{background:var(--ok);color:#fff}
+.sale button.on.s0{background:var(--err);color:#fff}
 .hint2{color:var(--mut);font-size:.78rem;margin:6px 2px 0}
 .qbtn{padding:4px 9px;font-size:.78rem;background:var(--card);color:var(--ac);border:1px solid var(--ac);border-radius:8px;cursor:pointer;white-space:nowrap}
 .qbtn:disabled{opacity:.5;cursor:default}
@@ -140,6 +149,15 @@ tr.done td{background:var(--soft)}
       drop policy if exists "anyone can insert" on public.orders;
       create policy "anyone can insert" on public.orders for insert to anon, authenticated
         with check (shipped = false and shipped_at is null);
+
+   ■ 도서 판매중/판매 중지 저장용 DB (Supabase SQL Editor 에서 1회 실행) — 관리자 "도서 관리" 탭에 필요
+     create table if not exists public.book_status (book_id text primary key, active boolean not null default true);
+     alter table public.book_status enable row level security;
+     create policy "bs_read" on public.book_status for select to anon, authenticated using (true);
+     create policy "bs_ins" on public.book_status for insert to authenticated with check (true);
+     create policy "bs_upd" on public.book_status for update to authenticated using (true) with check (true);
+     grant select on public.book_status to anon, authenticated;
+     grant insert, update on public.book_status to authenticated;
 
    ■ 견적서 발송 유무/이메일 저장용 DB 변경 (Supabase SQL Editor 에서 1회 실행)
       alter table public.orders add column if not exists quote_needed boolean not null default false;
@@ -312,6 +330,23 @@ var STEP_LABELS = ["1 도서 선택", "2 주문자 정보", "3 배송지"];
 var app = document.getElementById("app");
 var TOKEN_KEY = "ship_admin_token";
 var state = { cart: {}, info: {}, q: "", cat: "전체" };
+var HIDDEN = {};   /* 판매 중지된 도서 id (Supabase book_status) */
+function sellable() { return BOOKS.filter(function (b) { return !HIDDEN[b.id]; }); }
+function loadStatus() {
+  return new Promise(function (resolve) {
+    var done = false;
+    function fin() { if (!done) { done = true; resolve(); } }
+    setTimeout(fin, 3000);
+    fetch(CONFIG.SUPABASE_URL + "/rest/v1/book_status?select=book_id&active=eq.false", { headers: baseHeaders(false) })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (a) {
+        HIDDEN = {};
+        (a || []).forEach(function (x) { HIDDEN[x.book_id] = true; });
+        Object.keys(state.cart).forEach(function (id) { if (HIDDEN[id]) delete state.cart[id]; });
+        fin();
+      }).catch(fin);
+  });
+}
 
 /* ---------- 공통 유틸 ---------- */
 function el(tag, attrs, kids) {
@@ -574,7 +609,7 @@ function renderBooks() {
   card.appendChild(el("p", { class: "sub", text: CONFIG.DESC + (CONFIG.ALLOW_QUANTITY ? " 여러 권도 선택할 수 있어요." : "") }));
 
   var cats = ["전체"];
-  BOOKS.forEach(function (b) {
+  sellable().forEach(function (b) {
     if (b.category && cats.indexOf(b.category) < 0) cats.push(b.category);
   });
 
@@ -604,7 +639,7 @@ function renderBooks() {
 
   function visibleBooks() {
     var kw = state.q.trim().toLowerCase();
-    return BOOKS.filter(function (b) {
+    return sellable().filter(function (b) {
       if (state.cat !== "전체" && b.category !== state.cat) return false;
       if (!kw) return true;
       return (b.title + " " + (b.author || "")).toLowerCase().indexOf(kw) > -1;
@@ -614,7 +649,7 @@ function renderBooks() {
   function draw() {
     list.textContent = "";
     var shown = visibleBooks();
-    cnt.textContent = (state.cat !== "전체" || state.q.trim()) ? "검색 결과 " + shown.length + "종" : "전체 " + BOOKS.length + "종";
+    cnt.textContent = (state.cat !== "전체" || state.q.trim()) ? "검색 결과 " + shown.length + "종" : "전체 " + sellable().length + "종";
     if (!shown.length) {
       list.appendChild(el("div", { class: "empty", text: "조건에 맞는 도서가 없습니다. 검색어나 분류를 바꿔 보세요." }));
     }
@@ -932,7 +967,7 @@ function renderLogin() {
   pw.onkeydown = function (e) { if (e.key === "Enter") submit(); };
 
   app.appendChild(el("div", { class: "card" }, [
-    el("h1", { text: "관리자 로그인" }),
+    el("h1", { text: "도서 주문 관리자 로그인" }),
     el("label", { text: "비밀번호" }),
     pw, btn, msg,
     el("div", { class: "msg" }, [el("a", { href: "#", text: "← 주문 페이지로", style: "color:var(--ac)" })])
@@ -1119,11 +1154,119 @@ function renderAdmin() {
     flt.appendChild(el("option", { value: o[0], text: o[1] }));
   });
   var bar = el("div", { class: "bar" }, [count, search, flt, el("span", { class: "sp" }), dlBtn, outBtn]);
-  app.appendChild(el("h1", { text: "주문 현황" }));
-  app.appendChild(bar);
-  app.appendChild(tw);
-  app.appendChild(el("div", { class: "hint2", text: "표는 마우스로 끌어서(드래그) 좌우·상하로 넘길 수 있어요. Shift + 마우스 휠로도 좌우 이동이 됩니다." }));
-  app.appendChild(msg);
+  var ordersPane = el("div");
+  var booksPane = el("div", { style: "display:none" });
+  var tabO = el("button", { type: "button", class: "on", text: "주문 현황" });
+  var tabB = el("button", { type: "button", text: "도서 관리" });
+  function showTab(which) {
+    ordersPane.style.display = which === "o" ? "" : "none";
+    booksPane.style.display = which === "b" ? "" : "none";
+    tabO.className = which === "o" ? "on" : "";
+    tabB.className = which === "b" ? "on" : "";
+    if (which === "b") loadBooksTab();
+  }
+  tabO.onclick = function () { showTab("o"); };
+  tabB.onclick = function () { showTab("b"); };
+  app.appendChild(el("h1", { text: "도서 주문 관리자 시스템" }));
+  app.appendChild(el("div", { class: "tabs" }, [tabO, tabB]));
+  app.appendChild(ordersPane);
+  app.appendChild(booksPane);
+  ordersPane.appendChild(bar);
+  ordersPane.appendChild(tw);
+  ordersPane.appendChild(el("div", { class: "hint2", text: "표는 마우스로 끌어서(드래그) 좌우·상하로 넘길 수 있어요. Shift + 마우스 휠로도 좌우 이동이 됩니다." }));
+  ordersPane.appendChild(msg);
+
+  /* ---- 도서 관리 탭 ---- */
+  var stopped = {}, bq = "", bf = "all", bLoaded = false;
+  var bmsg = el("div", { class: "msg" });
+  var bcount = el("strong", { text: "" });
+  var bsearch = el("input", { type: "search", placeholder: "도서 제목 검색" });
+  var bflt = el("select", { class: "flt", "aria-label": "판매 상태 필터" });
+  [["all", "전체"], ["on", "판매중"], ["off", "판매 중지"]].forEach(function (o) {
+    bflt.appendChild(el("option", { value: o[0], text: o[1] }));
+  });
+  var btw = el("div", { class: "tw", style: "cursor:auto" });
+  booksPane.appendChild(el("div", { class: "bar" }, [bcount, bsearch, bflt]));
+  booksPane.appendChild(btw);
+  booksPane.appendChild(el("div", { class: "hint2", text: "판매 중지로 바꾸면 주문 화면에서 해당 도서가 바로 보이지 않습니다. (주문 화면을 새로고침하면 반영) 이미 접수된 주문에는 영향이 없습니다." }));
+  booksPane.appendChild(bmsg);
+  bsearch.oninput = function () { bq = bsearch.value; drawBooks(); };
+  bflt.onchange = function () { bf = bflt.value; drawBooks(); };
+
+  function loadBooksTab() {
+    if (bLoaded) { drawBooks(); return; }
+    bcount.textContent = "불러오는 중…";
+    fetch(CONFIG.SUPABASE_URL + "/rest/v1/book_status?select=book_id,active", { headers: baseHeaders(true) })
+      .then(function (res) {
+        if (res.status === 401 || res.status === 403) { logout(); return null; }
+        if (!res.ok) throw new Error("x");
+        return res.json();
+      }).then(function (a) {
+        if (!a) return;
+        stopped = {};
+        a.forEach(function (x) { if (x.active === false) stopped[x.book_id] = true; });
+        bLoaded = true;
+        drawBooks();
+      }).catch(function () {
+        bcount.textContent = "불러오기 실패";
+        bmsg.className = "msg err";
+        bmsg.textContent = "판매 상태를 불러오지 못했습니다. 안내드린 SQL(book_status 표 만들기)을 먼저 실행해 주세요.";
+      });
+  }
+
+  function setSale(b, on, btnBox) {
+    var prev = !!stopped[b.id];
+    if (on) delete stopped[b.id]; else stopped[b.id] = true;
+    drawBooks();
+    fetch(CONFIG.SUPABASE_URL + "/rest/v1/book_status?on_conflict=book_id", {
+      method: "POST",
+      headers: Object.assign(baseHeaders(true), { "Prefer": "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify([{ book_id: b.id, active: on }])
+    }).then(function (res) {
+      if (!res.ok) throw new Error("x");
+      bmsg.className = "msg ok";
+      bmsg.textContent = "《" + b.title + "》 " + (on ? "판매중" : "판매 중지") + "으로 저장했습니다.";
+    }).catch(function () {
+      if (prev) stopped[b.id] = true; else delete stopped[b.id];
+      drawBooks();
+      bmsg.className = "msg err";
+      bmsg.textContent = "저장하지 못했습니다. 다시 시도해 주세요.";
+    });
+  }
+
+  function drawBooks() {
+    var kw = bq.trim().toLowerCase();
+    var nOff = BOOKS.filter(function (b) { return stopped[b.id]; }).length;
+    bcount.textContent = "전체 " + BOOKS.length + "종 (판매중 " + (BOOKS.length - nOff) + " · 판매 중지 " + nOff + ")";
+    var list = BOOKS.filter(function (b) {
+      if (bf === "on" && stopped[b.id]) return false;
+      if (bf === "off" && !stopped[b.id]) return false;
+      return !kw || (b.title + " " + (b.author || "")).toLowerCase().indexOf(kw) > -1;
+    });
+    btw.textContent = "";
+    if (!list.length) { btw.appendChild(el("div", { class: "empty", text: "조건에 맞는 도서가 없습니다." })); return; }
+    var table = el("table", { class: "bk" });
+    table.appendChild(el("thead", {}, [el("tr", {}, ["판매 상태", "표지", "도서명", "분류", "저자"].map(function (h) { return el("th", { text: h }); }))]));
+    var tb = el("tbody");
+    list.forEach(function (b) {
+      var off = !!stopped[b.id];
+      var tr = el("tr", { class: off ? "off" : "" });
+      var c0 = el("td");
+      if (validImg(b.img)) c0.appendChild(el("img", { src: b.img, alt: "", loading: "lazy" }));
+      var s1 = el("button", { type: "button", class: "s1" + (off ? "" : " on"), text: "판매중" });
+      var s0 = el("button", { type: "button", class: "s0" + (off ? " on" : ""), text: "판매 중지" });
+      s1.onclick = function () { if (off) setSale(b, true); };
+      s0.onclick = function () { if (!off) setSale(b, false); };
+      tr.appendChild(el("td", {}, [el("div", { class: "sale" }, [s1, s0])]));
+      tr.appendChild(c0);
+      tr.appendChild(el("td", { class: "t wr", text: b.title }));
+      tr.appendChild(el("td", { text: b.category || "" }));
+      tr.appendChild(el("td", { class: "wr", text: b.author || "" }));
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    btw.appendChild(table);
+  }
 
   /* 마우스로 끌어서 표 넘기기 */
   (function () {
@@ -1361,8 +1504,12 @@ function renderAdmin() {
 /* ---------- 라우팅 ---------- */
 function route() {
   if (!isConfigured()) { renderSetup(); return; }
-  if (location.hash === "#admin") renderAdmin();
-  else renderBooks();
+  var adm = location.hash === "#admin";
+  document.title = adm ? "도서 주문 관리자 시스템" : "도서 주문";
+  var tl = document.querySelector(".top span");
+  if (tl) tl.textContent = adm ? "도서 주문 관리자 시스템" : "도서 주문 시스템";
+  if (adm) renderAdmin();
+  else loadStatus().then(renderBooks);
 }
 function showWelcome() {
   var ov = el("div", { class: "pop", role: "dialog", "aria-modal": "true", "aria-label": "안내" });
