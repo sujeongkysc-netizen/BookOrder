@@ -88,6 +88,11 @@ td.wr{white-space:normal;min-width:220px}
 .y24{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--ac);border-radius:12px;color:var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;text-decoration:none}
 .y24:hover{filter:brightness(.97)}
 .y24b{display:inline-block;margin-top:5px;font-size:.78rem;color:var(--ac);text-decoration:underline}
+.email .erow{display:flex;align-items:center;gap:8px}
+.email .erow input{flex:1;min-width:0}
+.email .at{font-weight:700;color:var(--mut)}
+.email .dsel{flex:1;min-width:0;width:auto;padding:12px 10px}
+.email .dcus{margin-top:8px}
 .qbtn{padding:4px 9px;font-size:.78rem;background:var(--card);color:var(--ac);border:1px solid var(--ac);border-radius:8px;cursor:pointer;white-space:nowrap}
 .qbtn:disabled{opacity:.5;cursor:default}
 .qrow2{display:flex;gap:6px;align-items:center}
@@ -696,6 +701,56 @@ function renderBooks() {
 }
 
 /* ---------- 2·3단계: 받는 분 정보 / 배송지 ---------- */
+var EMAIL_DOMAINS = ["naver.com", "gmail.com", "daum.net", "hanmail.net", "kakao.com", "nate.com", "korea.kr"];
+
+/* 이메일: 앞부분만 입력하고, @ 뒤는 목록에서 선택(또는 직접 입력) */
+function makeEmailInput(initial) {
+  var local = el("input", { type: "text", placeholder: "이메일 아이디", maxlength: "100" });
+  local.setAttribute("inputmode", "email");
+  local.setAttribute("autocomplete", "off");
+  local.setAttribute("autocapitalize", "off");
+  local.setAttribute("aria-label", "이메일 아이디");
+  var sel = el("select", { class: "dsel", "aria-label": "이메일 주소 뒷부분 선택" });
+  sel.appendChild(el("option", { value: "", text: "선택" }));
+  EMAIL_DOMAINS.forEach(function (d) { sel.appendChild(el("option", { value: d, text: d })); });
+  sel.appendChild(el("option", { value: "__custom", text: "직접 입력" }));
+  var custom = el("input", { type: "text", class: "dcus", placeholder: "예: school.go.kr", maxlength: "100" });
+  custom.setAttribute("inputmode", "email");
+  custom.setAttribute("autocapitalize", "off");
+  custom.setAttribute("aria-label", "이메일 주소 뒷부분 직접 입력");
+
+  function syncCustom() { custom.style.display = sel.value === "__custom" ? "" : "none"; }
+  function setFull(v) {
+    var at = v.indexOf("@"), l = at > -1 ? v.slice(0, at) : v, d = at > -1 ? v.slice(at + 1) : "";
+    local.value = l;
+    if (!d) { sel.value = ""; custom.value = ""; }
+    else if (EMAIL_DOMAINS.indexOf(d) > -1) { sel.value = d; custom.value = ""; }
+    else { sel.value = "__custom"; custom.value = d; }
+    syncCustom();
+  }
+  sel.onchange = function () { syncCustom(); if (sel.value === "__custom") custom.focus(); };
+  /* 전체 주소를 붙여 넣어도 알아서 나눠 줍니다 */
+  local.oninput = function () { if (local.value.indexOf("@") > -1) setFull(local.value.replace(/\s/g, "")); };
+  setFull(initial || "");
+
+  var node = el("div", { class: "email" }, [
+    el("div", { class: "erow" }, [local, el("span", { class: "at", text: "@" }), sel]),
+    custom
+  ]);
+  return {
+    node: node,
+    get: function () {
+      var l = local.value.trim(), d = sel.value === "__custom" ? custom.value.trim() : sel.value;
+      return l && d ? l + "@" + d : (l ? l + "@" : "");
+    },
+    focus: function () {
+      if (!local.value.trim()) local.focus();
+      else if (!sel.value) sel.focus();
+      else custom.focus();
+    }
+  };
+}
+
 function renderInfo(step) {
   app.className = "wrap";
   app.textContent = "";
@@ -724,12 +779,9 @@ function renderInfo(step) {
       /* 견적서 이메일: 필수 입력, 배송 요청사항 바로 위 */
       var ql = el("label", { text: "견적서 수신용 이메일" });
       ql.appendChild(el("i", { text: " *" }));
-      qMail = el("input", { type: "email", placeholder: "견적서 수신용 이메일 (예: name@example.com)", maxlength: "200" });
-      qMail.setAttribute("inputmode", "email");
-      qMail.setAttribute("autocomplete", "email");
-      qMail.value = state.info.quote_email || "";
+      qMail = makeEmailInput(state.info.quote_email || "");
       card.appendChild(ql);
-      card.appendChild(qMail);
+      card.appendChild(qMail.node);
     }
     var lab = el("label", { text: f.label });
     if (f.req) lab.appendChild(el("i", { text: " *" }));
@@ -763,7 +815,7 @@ function renderInfo(step) {
       }
     }
     if (step === 3) {
-      state.info.quote_email = qMail.value.trim();
+      state.info.quote_email = qMail.get();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.info.quote_email)) {
         msg.className = "msg err";
         msg.textContent = "견적서 수신용 이메일 주소를 정확히 입력해 주세요.";
@@ -784,7 +836,7 @@ function renderInfo(step) {
     FIELDS.filter(function (f) { return f.step === step; }).forEach(function (f) {
       state.info[f.key] = inputs[f.key].value.trim();
     });
-    if (step === 3) state.info.quote_email = qMail.value.trim();
+    if (step === 3) state.info.quote_email = qMail.get();
     if (step === 2) renderBooks(); else renderInfo(2);
   };
 
