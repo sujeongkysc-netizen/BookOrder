@@ -722,9 +722,9 @@ function renderInfo(step) {
   mine.forEach(function (f) {
     if (step === 3 && f.key === "memo") {
       /* 견적서 이메일: 필수 입력, 배송 요청사항 바로 위 */
-      var ql = el("label", { text: "견적서 받을 이메일" });
+      var ql = el("label", { text: "견적서 수신용 이메일" });
       ql.appendChild(el("i", { text: " *" }));
-      qMail = el("input", { type: "email", placeholder: "견적서를 받을 이메일 (예: name@example.com)", maxlength: "200" });
+      qMail = el("input", { type: "email", placeholder: "견적서 수신용 이메일 (예: name@example.com)", maxlength: "200" });
       qMail.setAttribute("inputmode", "email");
       qMail.setAttribute("autocomplete", "email");
       qMail.value = state.info.quote_email || "";
@@ -766,7 +766,7 @@ function renderInfo(step) {
       state.info.quote_email = qMail.value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.info.quote_email)) {
         msg.className = "msg err";
-        msg.textContent = "견적서를 받을 이메일 주소를 정확히 입력해 주세요.";
+        msg.textContent = "견적서 수신용 이메일 주소를 정확히 입력해 주세요.";
         qMail.focus();
         return false;
       }
