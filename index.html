@@ -81,6 +81,9 @@ td.wr{white-space:normal;min-width:220px}
 .pop li{word-break:keep-all;background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:8px;line-height:1.55;font-size:.95rem}
 .pop .thx{font-weight:700;margin:0 0 20px;font-size:1rem}
 .pop button{width:100%}
+.y24{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--ac);border-radius:12px;color:var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;text-decoration:none}
+.y24:hover{filter:brightness(.97)}
+.y24b{display:inline-block;margin-top:5px;font-size:.78rem;color:var(--ac);text-decoration:underline}
 .qbtn{padding:4px 9px;font-size:.78rem;background:var(--card);color:var(--ac);border:1px solid var(--ac);border-radius:8px;cursor:pointer;white-space:nowrap}
 .qbtn:disabled{opacity:.5;cursor:default}
 .qrow2{display:flex;gap:6px;align-items:center}
@@ -409,12 +412,23 @@ function renderSetup() {
 }
 
 /* ---------- 1단계: 도서 선택 ---------- */
+function yes24Url(q, publisher) {
+  return "https://www.yes24.com/Product/Search?domain=ALL&query=" + encodeURIComponent(q) + (publisher ? "&mkEntrNo=245561" : "");
+}
+
 function renderBooks() {
   app.className = "wrap";
   app.textContent = "";
 
   var card = el("div", { class: "card" });
   card.appendChild(stepBar(1));
+  card.appendChild(el("a", {
+    class: "y24",
+    href: yes24Url("교육과실천", true),
+    target: "_blank",
+    rel: "noopener noreferrer",
+    text: "📖 YES24 도서 정보 보기"
+  }));
   card.appendChild(el("h1", { text: CONFIG.TITLE }));
   card.appendChild(el("p", { class: "sub", text: CONFIG.DESC + (CONFIG.ALLOW_QUANTITY ? " 여러 권도 선택할 수 있어요." : "") }));
 
@@ -481,6 +495,9 @@ function renderBooks() {
       if (b.author) meta.appendChild(document.createTextNode(b.author));
       info.appendChild(meta);
       if (b.note) info.appendChild(el("div", { class: "bmeta", text: b.note }));
+      var ya = el("a", { class: "y24b", href: yes24Url(b.title, false), target: "_blank", rel: "noopener noreferrer", text: "YES24에서 도서 정보 보기 ↗" });
+      ya.onclick = function (e) { e.stopPropagation(); };
+      info.appendChild(ya);
       if (HAS_PRICE && b.price > 0) {
         var pt = money(b.price);
         if (qty > 1 && CONFIG.ALLOW_QUANTITY) pt += " × " + qty + " = " + money(b.price * qty);
