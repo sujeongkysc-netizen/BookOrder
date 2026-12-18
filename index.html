@@ -93,6 +93,7 @@ td.wr{white-space:normal;min-width:220px}
 .email .at{font-weight:700;color:var(--mut)}
 .email .dsel{flex:1;min-width:0;width:auto;padding:12px 10px}
 .email .dcus{margin-top:8px}
+.oline{margin-top:3px;line-height:1.45}
 .qbtn{padding:4px 9px;font-size:.78rem;background:var(--card);color:var(--ac);border:1px solid var(--ac);border-radius:8px;cursor:pointer;white-space:nowrap}
 .qbtn:disabled{opacity:.5;cursor:default}
 .qrow2{display:flex;gap:6px;align-items:center}
@@ -763,7 +764,9 @@ function renderInfo(step) {
   if (step === 3) {
     var box = el("div", { class: "sum" });
     box.appendChild(el("b", { text: "주문 도서" }));
-    box.appendChild(el("span", { text: cartLines().join(", ") }));
+    cartLines().forEach(function (ln) {
+      box.appendChild(el("div", { class: "oline", text: ln }));
+    });
     if (HAS_PRICE) box.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
     var who = el("div", { style: "margin-top:6px" });
     who.textContent = "주문자: " + (state.info.name || "") + " / " + (state.info.phone || "");
