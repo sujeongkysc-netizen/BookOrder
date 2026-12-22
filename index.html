@@ -364,12 +364,12 @@ var FIELDS = [
   { key: "total", label: "총 금액",       req: false, type: "money", step: 0 },
   { key: "name",  label: "이름 (학교명)", req: true,  type: "text", step: 2, ph: "홍길동 (서울초등학교)", max: 100 },
   { key: "phone", label: "전화번호",      req: true,  type: "tel",  step: 2, ph: "010-1234-5678 또는 02-123-4567", max: 20 },
-  { key: "addr",  label: "주소",          req: true,  type: "text", step: 3, ph: "서울특별시 강남구 테헤란로 123", max: 300 },
-  { key: "addr2", label: "상세주소",      req: false, type: "text", step: 3, ph: "101동 1001호", max: 300 },
-  { key: "memo",  label: "배송 요청사항 (배송 희망 일자, 보관 장소 등)", req: false, type: "area", step: 3, ph: "예) 12월 24일 오전 배송 희망, 부재 시 경비실에 맡겨 주세요", max: 500 }
+  { key: "addr",  label: "주소",          req: true,  type: "text", step: 2, ph: "서울특별시 강남구 테헤란로 123", max: 300 },
+  { key: "addr2", label: "상세주소",      req: false, type: "text", step: 2, ph: "101동 1001호", max: 300 },
+  { key: "memo",  label: "배송 요청사항 (배송 희망 일자, 보관 장소 등)", req: false, type: "area", step: 2, ph: "예) 12월 24일 오전 배송 희망, 부재 시 경비실에 맡겨 주세요", max: 500 }
 ];
 
-var STEP_LABELS = ["1 도서 선택", "2 주문자 정보", "3 배송지"];
+var STEP_LABELS = ["1 도서 선택", "2 주문자 정보 · 배송지"];
 
 var app = document.getElementById("app");
 var TOKEN_KEY = "ship_admin_token";
@@ -955,22 +955,14 @@ function renderInfo(step) {
 
   var card = el("div", { class: "card" });
   card.appendChild(stepBar(step));
-  card.appendChild(el("h1", { text: step === 2 ? "주문자 정보" : "배송지 입력" }));
-  card.appendChild(el("p", { class: "sub", text: step === 2 ? "이름과 연락처를 입력해 주세요." : "도서를 받으실 주소를 입력해 주세요." }));
-
-  if (step === 3) {
-    var box = el("div", { class: "sum" });
-    var who = el("div");
-    who.textContent = "주문자: " + (state.info.name || "") + " / " + (state.info.phone || "");
-    box.appendChild(who);
-    card.appendChild(box);
-  }
+  card.appendChild(el("h1", { text: "주문자 정보 · 배송지" }));
+  card.appendChild(el("p", { class: "sub", text: "이름, 연락처와 도서를 받으실 주소를 입력해 주세요." }));
 
   var inputs = {};
   var qMail;
   var mine = FIELDS.filter(function (f) { return f.step === step; });
   mine.forEach(function (f) {
-    if (step === 3 && f.key === "memo") {
+    if (f.key === "memo") {
       /* 견적서 이메일: 필수 입력, 배송 요청사항 바로 위 */
       var ql = el("label", { text: "견적서 수신용 이메일" });
       ql.appendChild(el("i", { text: " *" }));
@@ -994,7 +986,7 @@ function renderInfo(step) {
 
   var msg = el("div", { class: "msg" });
   var back = el("button", { class: "ghost", type: "button", text: "이전" });
-  var go = el("button", { type: "button", text: step === 2 ? "다음" : "제출하기" });
+  var go = el("button", { type: "button", text: "제출하기" });
 
   function collect() {
     var i, f, v;
@@ -1009,7 +1001,7 @@ function renderInfo(step) {
         return false;
       }
     }
-    if (step === 3) {
+    {
       state.info.quote_email = qMail.get();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.info.quote_email)) {
         msg.className = "msg err";
@@ -1018,7 +1010,7 @@ function renderInfo(step) {
         return false;
       }
     }
-    if (step === 2 && state.info.phone.replace(/\D/g, "").length < (state.info.phone.charAt(0) === "1" ? 8 : 9)) {
+    if (state.info.phone.replace(/\D/g, "").length < (state.info.phone.charAt(0) === "1" ? 8 : 9)) {
       msg.className = "msg err";
       msg.textContent = "전화번호를 정확히 입력해 주세요.";
       inputs.phone.focus();
@@ -1031,13 +1023,12 @@ function renderInfo(step) {
     FIELDS.filter(function (f) { return f.step === step; }).forEach(function (f) {
       state.info[f.key] = inputs[f.key].value.trim();
     });
-    if (step === 3) state.info.quote_email = qMail.get();
-    if (step === 2) renderBooks(); else renderInfo(2);
+    state.info.quote_email = qMail.get();
+    renderBooks();
   };
 
   go.onclick = function () {
     if (!collect()) return;
-    if (step === 2) { renderInfo(3); return; }
     submitOrder(go, msg);
   };
 
