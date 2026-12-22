@@ -483,7 +483,7 @@ function showOrderConfirm(onOk) {
       el("span", { class: "cfq", text: state.cart[b.id] + "부" })
     ]));
   });
-  var back = el("button", { type: "button", class: "ghost", text: "수정하기" });
+  var back = el("button", { type: "button", class: "ghost", text: "뒤로가기" });
   var ok = el("button", { type: "button", text: "확인" });
   back.onclick = close;
   ok.onclick = function () { close(); onOk(); };
