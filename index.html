@@ -112,8 +112,11 @@ td.wr{white-space:normal;min-width:220px}
 .pop .ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
 .book .inc{margin-top:8px;font-size:.85rem;font-weight:700;color:var(--ac);background:#e8f0ff;border-radius:8px;padding:5px 10px;display:inline-block}
 .book.incart{cursor:default}
-.qty .addcart{width:auto;height:34px;padding:0 14px;font-size:.88rem;font-weight:700;white-space:nowrap;background:var(--ac);color:#fff;border:0;border-radius:8px;margin-left:4px}
-.book .qty{flex-wrap:wrap;margin-top:10px}
+.bctl{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:0 0 156px}
+.bctl .qty{justify-content:flex-end}
+.bctl .addcart{width:100%;height:36px;padding:0 10px;font-size:.9rem;font-weight:700;white-space:nowrap;background:var(--ac);color:#fff;border:0;border-radius:8px}
+.bctl .inc{margin:0;text-align:center}
+@media (max-width:560px){.book{flex-wrap:wrap}.bctl{flex:1 1 100%;flex-direction:row;align-items:center;justify-content:space-between;padding-left:0}.bctl .addcart{width:auto;flex:1}.bctl .qty{justify-content:flex-start}}
 .cartbtn{margin-bottom:8px;font-weight:700}
 .cartbtn.has{border-color:var(--ac);color:var(--ac);background:#e8f0ff}
 .pop .cfempty{padding:22px 10px;color:var(--mut);margin-bottom:14px}
@@ -818,8 +821,9 @@ function renderBooks() {
       }
       row.appendChild(info);
 
+      var ctrl = el("div", { class: "bctl" });
       if (inCart) {
-        info.appendChild(el("div", { class: "inc", text: "🛒 장바구니에 담김 · " + inCart + "부" }));
+        ctrl.appendChild(el("div", { class: "inc", text: "🛒 장바구니에 담김 · " + inCart + "부" }));
       }
       if (qty && CONFIG.ALLOW_QUANTITY) {
         var q = el("div", { class: "qty" });
@@ -845,9 +849,10 @@ function renderBooks() {
         q.appendChild(el("small", { text: "부" }));
         var add = el("button", { type: "button", class: "addcart", text: "장바구니 담기" });
         add.onclick = function (e) { e.stopPropagation(); addToCart(b.id); };
-        q.appendChild(add);
-        info.appendChild(q);
+        ctrl.appendChild(q);
+        ctrl.appendChild(add);
       }
+      if (ctrl.childNodes.length) row.appendChild(ctrl);
 
       row.onclick = function () { if (inCart) return; setQty(b.id, qty ? 0 : 1); };
       list.appendChild(row);
