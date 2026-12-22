@@ -103,6 +103,13 @@ td.wr{white-space:normal;min-width:220px}
 .pop .opt.sel{background:#e8f0ff;color:var(--ac);border-color:var(--ac)}
 .pop .opt.sel::before{content:"✓ "}
 .pop button:disabled{opacity:.45;cursor:not-allowed}
+.pop .cflist{max-height:44vh;overflow:auto;text-align:left;margin:0 0 12px;border:1px solid var(--bd);border-radius:10px}
+.pop .cfrow{display:flex;gap:10px;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--bd);line-height:1.45;font-size:.95rem}
+.pop .cfrow:last-child{border-bottom:0}
+.pop .cft{word-break:keep-all;flex:1}
+.pop .cfq{font-weight:800;white-space:nowrap;color:var(--ac)}
+.pop .cftot{font-weight:800;font-size:1.05rem;margin:0 0 16px;padding:12px;background:var(--soft);border-radius:10px}
+.pop .ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
 .pop .thx{color:var(--mut);font-weight:700;margin:0 0 20px;font-size:1rem}
 .pop button{width:100%}
 .y24{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--ac);border-radius:12px;color:var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;text-decoration:none}
@@ -461,6 +468,36 @@ function cartLines() {
   });
 }
 
+function showOrderConfirm(onOk) {
+  var ov = el("div", { class: "pop", role: "dialog", "aria-modal": "true", "aria-label": "주문 도서 확인" });
+  function close() {
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    document.removeEventListener("keydown", onKey);
+  }
+  function onKey(e) { if (e.key === "Escape") close(); }
+  document.addEventListener("keydown", onKey);
+  var list = el("div", { class: "cflist" });
+  cartKinds().forEach(function (b) {
+    list.appendChild(el("div", { class: "cfrow" }, [
+      el("span", { class: "cft", text: b.title }),
+      el("span", { class: "cfq", text: state.cart[b.id] + "부" })
+    ]));
+  });
+  var back = el("button", { type: "button", class: "ghost", text: "수정하기" });
+  var ok = el("button", { type: "button", text: "확인" });
+  back.onclick = close;
+  ok.onclick = function () { close(); onOk(); };
+  ov.onclick = function (e) { if (e.target === ov) close(); };
+  ov.appendChild(el("div", { class: "box" }, [
+    el("h2", { text: "주문 도서를 확인해 주세요" }),
+    list,
+    el("div", { class: "cftot", text: "총 " + cartKinds().length + "종 / 부수 총합 " + cartTotal() + "부" }),
+    el("div", { class: "optrow" }, [back, ok])
+  ]));
+  document.body.appendChild(ov);
+  ok.focus();
+}
+
 function stepBar(current) {
   var bar = el("div", { class: "steps" });
   STEP_LABELS.forEach(function (t, i) {
@@ -745,7 +782,7 @@ function renderBooks() {
       msg.textContent = "도서를 하나 이상 선택해 주세요.";
       return;
     }
-    renderInfo(2);
+    showOrderConfirm(function () { renderInfo(2); });
   };
 
   search.oninput = function () { state.q = search.value; draw(); };
@@ -822,12 +859,7 @@ function renderInfo(step) {
 
   if (step === 3) {
     var box = el("div", { class: "sum" });
-    box.appendChild(el("b", { text: "주문 도서" }));
-    cartLines().forEach(function (ln) {
-      box.appendChild(el("div", { class: "oline", text: ln }));
-    });
-    if (HAS_PRICE && CONFIG.SHOW_TOTAL) box.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
-    var who = el("div", { style: "margin-top:6px" });
+    var who = el("div");
     who.textContent = "주문자: " + (state.info.name || "") + " / " + (state.info.phone || "");
     box.appendChild(who);
     card.appendChild(box);
