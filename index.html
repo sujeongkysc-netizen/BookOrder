@@ -96,6 +96,9 @@ td.wr{white-space:normal;min-width:220px}
 .pop ol{list-style:none;margin:0 0 18px;padding:0;text-align:left}
 .pop li{word-break:keep-all;background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:8px;line-height:1.55;font-size:.95rem}
 .pop .disc{font-weight:800;color:var(--ac);margin:0 0 14px;font-size:1.02rem;line-height:1.5;word-break:keep-all}
+.pop .sub{margin:-6px 0 16px;color:var(--mut);font-size:.92rem;line-height:1.5;word-break:keep-all}
+.pop .opt{margin-bottom:10px;padding:14px;font-size:1rem}
+.pop .opt.alt{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
 .pop .thx{color:var(--mut);font-weight:700;margin:0 0 20px;font-size:1rem}
 .pop button{width:100%}
 .y24{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--ac);border-radius:12px;color:var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;text-decoration:none}
@@ -912,6 +915,7 @@ function submitOrder(btn, msg) {
     if (f.step) data[f.key] = state.info[f.key] || "";
   });
 
+  if (ORDER_TYPE) data.memo = "[" + ORDER_TYPE + "]" + (data.memo ? " " + data.memo : "");
   data.quote_needed = true;
   data.quote_email = state.info.quote_email || "";
 
@@ -1559,6 +1563,7 @@ function showWelcome() {
   function close() {
     if (ov.parentNode) ov.parentNode.removeChild(ov);
     document.removeEventListener("keydown", onKey);
+    showTypePicker();
   }
   function onKey(e) { if (e.key === "Escape" || e.key === "Enter") close(); }
   ok.onclick = close;
@@ -1577,6 +1582,26 @@ function showWelcome() {
   ]));
   document.body.appendChild(ov);
   ok.focus();
+}
+
+var ORDER_TYPE = "";
+function showTypePicker() {
+  var ov = el("div", { class: "pop", role: "dialog", "aria-modal": "true", "aria-label": "주문 유형 선택" });
+  function pick(t) {
+    ORDER_TYPE = t;
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+  }
+  var b1 = el("button", { type: "button", class: "opt", text: "학교·기관 단체 주문" });
+  var b2 = el("button", { type: "button", class: "opt alt", text: "개인 주문" });
+  b1.onclick = function () { pick("단체 주문"); };
+  b2.onclick = function () { pick("개인 주문"); };
+  ov.appendChild(el("div", { class: "box" }, [
+    el("h2", { text: "주문 유형을 선택해 주세요" }),
+    el("p", { class: "sub", text: "학교, 도서관, 전문적학습공동체, 독서 모임 등은 단체 주문을 선택해 주세요." }),
+    b1, b2
+  ]));
+  document.body.appendChild(ov);
+  b1.focus();
 }
 
 window.addEventListener("hashchange", route);
