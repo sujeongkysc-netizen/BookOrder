@@ -1593,7 +1593,7 @@ function showTypePicker() {
   var chosen = "";
   var ok = el("button", { type: "button", text: "확인" });
   ok.disabled = true;
-  var types = [["단체 주문", "학교·기관 단체 주문"], ["개인 주문", "개인 주문"]];
+  var types = [["단체 주문", "학교·기관 단체 주문"], ["개인·연구회 주문", "개인·연구회 주문"]];
   var btns = types.map(function (t) {
     var b = el("button", { type: "button", class: "opt", "aria-pressed": "false", text: t[1] });
     b.onclick = function () {
