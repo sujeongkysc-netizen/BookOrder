@@ -110,6 +110,10 @@ td.wr{white-space:normal;min-width:220px}
 .pop .cfq{font-weight:800;white-space:nowrap;color:var(--ac)}
 .pop .cftot{font-weight:800;font-size:1.05rem;margin:0 0 16px;padding:12px;background:var(--soft);border-radius:10px}
 .pop .ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
+.book .inc{margin-top:8px;font-size:.85rem;font-weight:700;color:var(--ac);background:#e8f0ff;border-radius:8px;padding:5px 10px;display:inline-block}
+.book.incart{cursor:default}
+.qty .addcart{width:auto;height:34px;padding:0 14px;font-size:.88rem;font-weight:700;white-space:nowrap;background:var(--ac);color:#fff;border:0;border-radius:8px;margin-left:4px}
+.book .qty{flex-wrap:wrap;margin-top:10px}
 .cartbtn{margin-bottom:8px;font-weight:700}
 .cartbtn.has{border-color:var(--ac);color:var(--ac);background:#e8f0ff}
 .pop .cfempty{padding:22px 10px;color:var(--mut);margin-bottom:14px}
@@ -747,11 +751,19 @@ function renderBooks() {
   var msg = el("div", { class: "msg err" });
   var next = el("button", { class: "full", text: "다음" });
 
+  if (!state.draft) state.draft = {};
   function setQty(id, q) {
-    if (q <= 0) delete state.cart[id];
-    else state.cart[id] = Math.min(q, CONFIG.MAX_QTY);
+    if (q <= 0) delete state.draft[id];
+    else state.draft[id] = Math.min(q, CONFIG.MAX_QTY);
     draw();
   }
+  function addToCart(id) {
+    var q = state.draft[id] || 1;
+    state.cart[id] = Math.min((state.cart[id] || 0) + q, CONFIG.MAX_QTY);
+    delete state.draft[id];
+    draw();
+  }
+  function pendingCount() { return Object.keys(state.draft).length; }
 
   function drawChips() {
     chips.textContent = "";
@@ -779,9 +791,10 @@ function renderBooks() {
       list.appendChild(el("div", { class: "empty", text: "조건에 맞는 도서가 없습니다. 검색어나 분류를 바꿔 보세요." }));
     }
     shown.forEach(function (b) {
-      var qty = state.cart[b.id] || 0;
-      var row = el("div", { class: "book" + (qty ? " sel" : "") });
-      row.appendChild(el("div", { class: "chk", text: qty ? "✓" : "" }));
+      var inCart = state.cart[b.id] || 0;
+      var qty = state.draft[b.id] || 0;
+      var row = el("div", { class: "book" + (inCart ? " sel incart" : (qty ? " sel" : "")) });
+      row.appendChild(el("div", { class: "chk", text: (inCart || qty) ? "✓" : "" }));
 
       if (validImg(b.img)) {
         row.appendChild(el("img", { class: "thumb", src: b.img, alt: b.title, loading: "lazy" }));
@@ -806,6 +819,9 @@ function renderBooks() {
       }
       row.appendChild(info);
 
+      if (inCart) {
+        info.appendChild(el("div", { class: "inc", text: "🛒 장바구니에 담김 · " + inCart + "부" }));
+      }
       if (qty && CONFIG.ALLOW_QUANTITY) {
         var q = el("div", { class: "qty" });
         var minus = el("button", { type: "button", text: "−", "aria-label": "수량 줄이기" });
@@ -827,11 +843,14 @@ function renderBooks() {
         q.appendChild(minus);
         q.appendChild(box);
         q.appendChild(plus);
-        q.appendChild(el("small", { text: "권" }));
-        row.appendChild(q);
+        q.appendChild(el("small", { text: "부" }));
+        var add = el("button", { type: "button", class: "addcart", text: "장바구니 담기" });
+        add.onclick = function (e) { e.stopPropagation(); addToCart(b.id); };
+        q.appendChild(add);
+        info.appendChild(q);
       }
 
-      row.onclick = function () { setQty(b.id, qty ? 0 : 1); };
+      row.onclick = function () { if (inCart) return; setQty(b.id, qty ? 0 : 1); };
       list.appendChild(row);
     });
 
@@ -844,10 +863,15 @@ function renderBooks() {
   cartBtn.onclick = function () { showCart(draw); };
 
   next.onclick = function () {
-    if (!cartTotal()) {
-      msg.textContent = "도서를 하나 이상 선택해 주세요.";
+    if (pendingCount()) {
+      msg.textContent = "부수를 정한 도서 " + pendingCount() + "종이 아직 장바구니에 담기지 않았습니다. '장바구니 담기'를 눌러 주세요.";
       return;
     }
+    if (!cartTotal()) {
+      msg.textContent = "도서를 하나 이상 선택해 장바구니에 담아 주세요.";
+      return;
+    }
+    msg.textContent = "";
     showOrderConfirm(function () { renderInfo(2); });
   };
 
