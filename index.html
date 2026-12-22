@@ -90,6 +90,7 @@ td.wr{white-space:normal;min-width:220px}
 .qrow{display:flex;gap:22px;margin:6px 0 4px}
 .qrow label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
 .qrow input{width:20px;height:20px;padding:0;margin:0;accent-color:var(--ok)}
+.dnote{font-weight:800;color:var(--ac);font-size:1.05rem;line-height:1.5;margin:0 0 4px;word-break:keep-all}
 .sub2{color:var(--mut);font-size:.75rem;margin-top:4px}
 .pop{position:fixed;inset:0;background:rgba(15,20,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
 .pop .box{background:var(--card);color:var(--tx);border-radius:16px;max-width:440px;width:100%;padding:28px 24px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center}
@@ -1095,7 +1096,7 @@ function renderDone() {
   app.textContent = "";
   app.appendChild(el("div", { class: "card" }, [
     el("h1", { text: "주문이 접수되었습니다 ✅" }),
-    el("p", { class: "sub", text: "도서 부수와 할인율 견적을 이메일로 보내드리겠습니다." }),
+    el("p", { class: "dnote", text: "도서 부수와 할인율 견적을 이메일로 보내드리겠습니다." }),
     el("p", { class: "sub", text: "감사합니다." }),
     el("button", { class: "ghost", text: "처음으로", onclick: renderBooks })
   ]));
