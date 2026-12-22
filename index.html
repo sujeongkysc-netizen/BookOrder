@@ -1765,8 +1765,7 @@ function showTypePicker() {
     if (ov.parentNode) ov.parentNode.removeChild(ov);
   };
   ov.appendChild(el("div", { class: "box" }, [
-    el("h2", { text: "주문 유형을 선택해 주세요" }),
-    el("p", { class: "sub", text: "학교, 도서관, 전문적학습공동체, 독서 모임 등은 단체 주문을 선택해 주세요." })
+    el("h2", { text: "주문 유형을 선택해 주세요" })
   ].concat([el("div", { class: "optrow" }, btns), ok])));
   document.body.appendChild(ov);
   btns[0].focus();
