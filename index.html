@@ -91,6 +91,10 @@ td.wr{white-space:normal;min-width:220px}
 .qrow label{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;cursor:pointer}
 .qrow input{width:20px;height:20px;padding:0;margin:0;accent-color:var(--ok)}
 .dnote{font-weight:800;color:var(--ac);font-size:1.05rem;line-height:1.5;margin:0 0 4px;word-break:keep-all}
+.sub2.em{display:flex;align-items:center;justify-content:center;gap:6px;user-select:text}
+.sub2.em .emt{user-select:text}
+.cpy{padding:2px 8px;font-size:.72rem;border:1px solid var(--bd);border-radius:6px;background:#fff;color:var(--mut);cursor:pointer}
+.cpy:hover{color:var(--ac);border-color:var(--ac)}
 .sub2{color:var(--mut);font-size:.75rem;margin-top:4px}
 .pop{position:fixed;inset:0;background:rgba(15,20,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
 .pop .box{background:var(--card);color:var(--tx);border-radius:16px;max-width:440px;width:100%;padding:28px 24px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center}
@@ -1622,7 +1626,21 @@ function renderAdmin() {
       qs.onchange = function () { try { localStorage.setItem("quote_pct", qs.value); } catch (e) {} };
       qb.onclick = function () { makeQuote(r, qb, 100 - parseInt(qs.value, 10)); };
       var qcell = el("td", { class: "wr" }, [el("div", { class: "qrow2" }, [qb, qs])]);
-      if (r.quote_needed) qcell.appendChild(el("div", { class: "sub2", text: "발송 요청 · " + String(r.quote_email || "") }));
+      if (r.quote_needed) {
+        var em = String(r.quote_email || "");
+        var cp = el("button", { type: "button", class: "cpy", text: "복사" });
+        cp.onclick = function () {
+          function done() { cp.textContent = "복사됨 ✓"; setTimeout(function () { cp.textContent = "복사"; }, 1500); }
+          function fb() {
+            var t = el("textarea", { value: em, style: "position:fixed;left:-9999px" });
+            document.body.appendChild(t); t.select();
+            try { document.execCommand("copy"); done(); } catch (e) { cp.textContent = "복사 실패"; }
+            document.body.removeChild(t);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(em).then(done, fb); else fb();
+        };
+        qcell.appendChild(el("div", { class: "sub2 em" }, [el("span", { class: "emt", text: em }), cp]));
+      }
       row.appendChild(qcell);
       row.appendChild(el("td", { class: "wr", text: ok.rest }));
       var del = el("button", { class: "del", text: "삭제" });
