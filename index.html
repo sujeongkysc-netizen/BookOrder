@@ -113,6 +113,10 @@ td.wr{white-space:normal;min-width:220px}
 .pop .ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
 .book .inc{margin-top:8px;font-size:.85rem;font-weight:700;color:var(--ac);background:#e8f0ff;border-radius:8px;padding:5px 10px;display:inline-block}
 .book.incart{cursor:default}
+.kb{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:999px;margin-right:6px;vertical-align:1px;white-space:nowrap}
+.kb.org{background:#e8f0ff;color:#1d4ed8;border:1px solid #bfd3ff}
+.kb.per{background:#fff1e2;color:#b45309;border:1px solid #f6d3a8}
+td.nm{white-space:nowrap}
 .bctl{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:0 0 156px}
 .bctl .qty{justify-content:flex-end}
 .bctl .addcart{width:100%;height:36px;padding:0 10px;font-size:.9rem;font-weight:700;white-space:nowrap;background:var(--ac);color:#fff;border:0;border-radius:8px}
@@ -483,6 +487,17 @@ function cartLines() {
   return cartKinds().map(function (b) {
     return b.title + (CONFIG.ALLOW_QUANTITY ? " × " + state.cart[b.id] : "");
   });
+}
+
+function orderKind(memo) {
+  var m = /^\[([^\]]*)\]\s*/.exec(String(memo || ""));
+  var kind = "", rest = String(memo || "");
+  if (m) {
+    if (m[1].indexOf("단체") > -1) kind = "org";
+    else if (m[1].indexOf("개인") > -1) kind = "per";
+    if (kind) rest = rest.slice(m[0].length);
+  }
+  return { kind: kind, rest: rest };
 }
 
 function showCart(onChange) {
@@ -1566,7 +1581,11 @@ function renderAdmin() {
 
       row.appendChild(el("td", { text: fmtDate(r.created_at) }));
       var fullAddr = ((r.addr || "") + (r.addr2 ? " " + r.addr2 : "")).trim();
-      row.appendChild(el("td", { text: String(r.name || "") }));
+      var ok = orderKind(r.memo);
+      var nameTd = el("td", { class: "nm" });
+      if (ok.kind) nameTd.appendChild(el("span", { class: "kb " + ok.kind, text: ok.kind === "org" ? "학교·기관" : "개인·연구회" }));
+      nameTd.appendChild(document.createTextNode(String(r.name || "")));
+      row.appendChild(nameTd);
       row.appendChild(el("td", { text: String(r.phone || "") }));
       row.appendChild(el("td", { class: "wr", text: fullAddr }));
       var bcell = el("td", { class: "wr" });
@@ -1595,7 +1614,7 @@ function renderAdmin() {
       var qcell = el("td", { class: "wr" }, [el("div", { class: "qrow2" }, [qb, qs])]);
       if (r.quote_needed) qcell.appendChild(el("div", { class: "sub2", text: "발송 요청 · " + String(r.quote_email || "") }));
       row.appendChild(qcell);
-      row.appendChild(el("td", { class: "wr", text: String(r.memo || "") }));
+      row.appendChild(el("td", { class: "wr", text: ok.rest }));
       var del = el("button", { class: "del", text: "삭제" });
       del.onclick = function () {
         if (!confirm(r.name + " 님의 주문을 삭제할까요?")) return;
