@@ -110,6 +110,15 @@ td.wr{white-space:normal;min-width:220px}
 .pop .cfq{font-weight:800;white-space:nowrap;color:var(--ac)}
 .pop .cftot{font-weight:800;font-size:1.05rem;margin:0 0 16px;padding:12px;background:var(--soft);border-radius:10px}
 .pop .ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
+.cartbtn{margin-bottom:8px;font-weight:700}
+.cartbtn.has{border-color:var(--ac);color:var(--ac);background:#e8f0ff}
+.pop .cfempty{padding:22px 10px;color:var(--mut);margin-bottom:14px}
+.pop .cfrow.cart{flex-direction:column;gap:8px}
+.pop .cfctl{display:flex;align-items:center;gap:6px}
+.pop .cfctl button{width:34px;height:34px;padding:0;font-size:1.1rem;background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
+.pop .cfctl input{width:56px;height:34px;text-align:center;font-size:1rem;padding:0}
+.pop .cfctl small{color:var(--mut)}
+.pop .cfctl .cfdel{width:auto;margin-left:auto;padding:0 12px;font-size:.85rem;color:var(--err)}
 .pop .thx{color:var(--mut);font-weight:700;margin:0 0 20px;font-size:1rem}
 .pop button{width:100%}
 .y24{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 14px;padding:11px 14px;border:1px solid var(--ac);border-radius:12px;color:var(--ac);background:var(--soft);font-weight:700;font-size:.95rem;text-decoration:none}
@@ -468,6 +477,65 @@ function cartLines() {
   });
 }
 
+function showCart(onChange) {
+  var ov = el("div", { class: "pop", role: "dialog", "aria-modal": "true", "aria-label": "장바구니" });
+  function close() {
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    document.removeEventListener("keydown", onKey);
+    onChange();
+  }
+  function onKey(e) { if (e.key === "Escape") close(); }
+  document.addEventListener("keydown", onKey);
+  var box = el("div", { class: "box" });
+  ov.onclick = function (e) { if (e.target === ov) close(); };
+  function setQ(id, q) {
+    if (q <= 0) delete state.cart[id];
+    else state.cart[id] = Math.min(q, CONFIG.MAX_QTY);
+    render();
+  }
+  function render() {
+    box.textContent = "";
+    box.appendChild(el("h2", { text: "🛒 장바구니" }));
+    var kinds = cartKinds();
+    if (!kinds.length) {
+      box.appendChild(el("div", { class: "cfempty", text: "담은 도서가 없습니다." }));
+    } else {
+      var list = el("div", { class: "cflist" });
+      kinds.forEach(function (b) {
+        var qty = state.cart[b.id];
+        var minus = el("button", { type: "button", text: "−", "aria-label": "수량 줄이기" });
+        var plus = el("button", { type: "button", text: "+", "aria-label": "수량 늘리기" });
+        var inp = el("input", { type: "text", inputmode: "numeric", maxlength: "3", "aria-label": b.title + " 부수" });
+        inp.value = String(qty);
+        minus.onclick = function () { setQ(b.id, qty - 1); };
+        plus.onclick = function () { setQ(b.id, qty + 1); };
+        inp.onfocus = function () { inp.select(); };
+        inp.oninput = function () { inp.value = inp.value.replace(/\D/g, ""); };
+        inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } };
+        inp.onchange = function () {
+          var n = parseInt(inp.value, 10);
+          if (!n || n < 1) n = 1;
+          setQ(b.id, n);
+        };
+        var del = el("button", { type: "button", class: "cfdel", text: "삭제", "aria-label": b.title + " 삭제" });
+        del.onclick = function () { setQ(b.id, 0); };
+        list.appendChild(el("div", { class: "cfrow cart" }, [
+          el("span", { class: "cft", text: b.title }),
+          el("div", { class: "cfctl" }, [minus, inp, plus, el("small", { text: "부" }), del])
+        ]));
+      });
+      box.appendChild(list);
+      box.appendChild(el("div", { class: "cftot", text: "총 " + kinds.length + "종 / 부수 총합 " + cartTotal() + "부" }));
+    }
+    var done = el("button", { type: "button", text: "닫기" });
+    done.onclick = close;
+    box.appendChild(done);
+  }
+  render();
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+}
+
 function showOrderConfirm(onOk) {
   var ov = el("div", { class: "pop", role: "dialog", "aria-modal": "true", "aria-label": "주문 도서 확인" });
   function close() {
@@ -675,7 +743,7 @@ function renderBooks() {
   var chips = el("div", { class: "chips" });
   var cnt = el("div", { class: "cnt" });
   var list = el("div");
-  var summary = el("div", { class: "sum" });
+  var cartBtn = el("button", { type: "button", class: "ghost full cartbtn" });
   var msg = el("div", { class: "msg err" });
   var next = el("button", { class: "full", text: "다음" });
 
@@ -767,15 +835,13 @@ function renderBooks() {
       list.appendChild(row);
     });
 
-    summary.textContent = "";
-    if (!cartTotal()) {
-      summary.appendChild(el("span", { text: "선택한 도서가 없습니다." }));
-    } else {
-      summary.appendChild(el("b", { text: "선택한 도서 " + cartKinds().length + "종 / 총 " + cartTotal() + "권" }));
-      summary.appendChild(el("span", { text: cartLines().join(", ") }));
-      if (HAS_PRICE && CONFIG.SHOW_TOTAL) summary.appendChild(el("div", { class: "amt", text: "총 금액 " + money(cartAmount()) }));
-    }
+    cartBtn.textContent = cartTotal()
+      ? "🛒 장바구니  " + cartKinds().length + "종 / " + cartTotal() + "부"
+      : "🛒 장바구니 (비어 있음)";
+    cartBtn.className = "ghost full cartbtn" + (cartTotal() ? " has" : "");
   }
+
+  cartBtn.onclick = function () { showCart(draw); };
 
   next.onclick = function () {
     if (!cartTotal()) {
@@ -791,7 +857,7 @@ function renderBooks() {
   if (cats.length > 2) card.appendChild(chips);
   card.appendChild(cnt);
   card.appendChild(list);
-  card.appendChild(el("div", { class: "dock" }, [summary, next, msg]));
+  card.appendChild(el("div", { class: "dock" }, [cartBtn, next, msg]));
   app.appendChild(card);
   drawChips();
   draw();
