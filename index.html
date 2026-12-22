@@ -105,9 +105,14 @@ td.wr{white-space:normal;min-width:220px}
 .pop .sub{margin:-6px 0 16px;color:var(--mut);font-size:.92rem;line-height:1.5;word-break:keep-all}
 .pop .optrow{display:flex;gap:10px;margin-bottom:16px}
 .pop .optrow .opt{flex:1;margin:0;padding:18px 8px;font-size:1rem;line-height:1.35;word-break:keep-all}
+.pop .opt{display:flex;flex-direction:column;justify-content:flex-start}
+.pop .opt .ot1{display:flex;align-items:center;justify-content:center;min-height:2.8em;font-weight:800}
+.pop .opt .ot2{display:block;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd);font-size:.78rem;color:var(--mut)}
+.pop .opt .ot3{display:block;margin-top:6px;font-size:.88rem;font-weight:500;line-height:1.7}
+.pop .opt .ot3 span{display:block}
 .pop .opt{background:var(--soft);color:var(--tx);border:2px solid var(--bd)}
 .pop .opt.sel{background:#e8f0ff;color:var(--ac);border-color:var(--ac)}
-.pop .opt.sel::before{content:"✓ "}
+.pop .opt.sel .ot1::before{content:"✓ "}
 .pop button:disabled{opacity:.45;cursor:not-allowed}
 .pop .cflist{max-height:44vh;overflow:auto;text-align:left;margin:0 0 12px;border:1px solid var(--bd);border-radius:10px}
 .pop .cfrow{display:flex;gap:10px;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--bd);line-height:1.45;font-size:.95rem}
@@ -1765,9 +1770,16 @@ function showTypePicker() {
   var chosen = "";
   var ok = el("button", { type: "button", text: "확인" });
   ok.disabled = true;
-  var types = [["단체 주문", "학교·기관 단체 주문"], ["개인·연구회 주문", "개인·연구회 주문"]];
+  var types = [
+    ["단체 주문", "학교·기관 단체 주문", ["견적서", "사업자등록증", "통장사본", "기타 서류"]],
+    ["개인·연구회 주문", "개인·연구회 주문", ["견적서", "통장사본"]]
+  ];
   var btns = types.map(function (t) {
-    var b = el("button", { type: "button", class: "opt", "aria-pressed": "false", text: t[1] });
+    var b = el("button", { type: "button", class: "opt", "aria-pressed": "false" }, [
+      el("span", { class: "ot1", text: t[1] }),
+      el("span", { class: "ot2", text: "발송 서류" }),
+      el("span", { class: "ot3" }, t[2].map(function (d) { return el("span", { text: d }); }))
+    ]);
     b.onclick = function () {
       chosen = t[0];
       btns.forEach(function (x) {
