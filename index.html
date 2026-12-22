@@ -117,6 +117,10 @@ td.wr{white-space:normal;min-width:220px}
 .kb.org{background:#e8f0ff;color:#1d4ed8;border:1px solid #bfd3ff}
 .kb.none{color:var(--mut);border:0;background:transparent;font-weight:600}
 .kb.per{background:#fff1e2;color:#b45309;border:1px solid #f6d3a8}
+.ot th,.ot td{text-align:center;vertical-align:middle}
+.ot th.l,.ot td.l{text-align:left}
+.ot .shp{justify-content:center;flex-direction:column;gap:4px}
+.ot .qrow2{justify-content:center}
 td.nm{white-space:nowrap}
 .bctl{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:0 0 156px}
 .bctl .qty{justify-content:flex-end}
@@ -1524,9 +1528,9 @@ function renderAdmin() {
     };
     tr.appendChild(el("th", {}, [allChk]));
     ["#", "배송 상태", "접수시각", "구분", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
-      tr.appendChild(el("th", { text: h }));
+      tr.appendChild(el("th", { text: h, class: (h === "주소" || h === "주문 도서" || h === "배송 요청사항") ? "l" : "" }));
     });
-    var table = el("table");
+    var table = el("table", { class: "ot" });
     table.appendChild(el("thead", {}, [tr]));
 
     var tb = el("tbody");
@@ -1589,8 +1593,8 @@ function renderAdmin() {
       row.appendChild(kindTd);
       row.appendChild(el("td", { text: String(r.name || "") }));
       row.appendChild(el("td", { text: String(r.phone || "") }));
-      row.appendChild(el("td", { class: "wr", text: fullAddr }));
-      var bcell = el("td", { class: "wr" });
+      row.appendChild(el("td", { class: "wr l", text: fullAddr }));
+      var bcell = el("td", { class: "wr l" });
       var blines = parseOrderBooks(r.books).map(function (x) { return x.title + " × " + x.qty; });
       if (!blines.length && r.books) blines = [String(r.books)];
       var LIM = 3, isOpen = !!openRows[r.id];
@@ -1616,7 +1620,7 @@ function renderAdmin() {
       var qcell = el("td", { class: "wr" }, [el("div", { class: "qrow2" }, [qb, qs])]);
       if (r.quote_needed) qcell.appendChild(el("div", { class: "sub2", text: "발송 요청 · " + String(r.quote_email || "") }));
       row.appendChild(qcell);
-      row.appendChild(el("td", { class: "wr", text: ok.rest }));
+      row.appendChild(el("td", { class: "wr l", text: ok.rest }));
       var del = el("button", { class: "del", text: "삭제" });
       del.onclick = function () {
         if (!confirm(r.name + " 님의 주문을 삭제할까요?")) return;
