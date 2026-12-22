@@ -1095,7 +1095,8 @@ function renderDone() {
   app.textContent = "";
   app.appendChild(el("div", { class: "card" }, [
     el("h1", { text: "주문이 접수되었습니다 ✅" }),
-    el("p", { class: "sub", text: "입력해 주신 정보가 접수되었습니다. 감사합니다." }),
+    el("p", { class: "sub", text: "도서 부수와 할인율 견적을 이메일로 보내드리겠습니다." }),
+    el("p", { class: "sub", text: "감사합니다." }),
     el("button", { class: "ghost", text: "처음으로", onclick: renderBooks })
   ]));
 }
