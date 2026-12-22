@@ -115,6 +115,7 @@ td.wr{white-space:normal;min-width:220px}
 .book.incart{cursor:default}
 .kb{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:999px;margin-right:6px;vertical-align:1px;white-space:nowrap}
 .kb.org{background:#e8f0ff;color:#1d4ed8;border:1px solid #bfd3ff}
+.kb.none{color:var(--mut);border:0;background:transparent;font-weight:600}
 .kb.per{background:#fff1e2;color:#b45309;border:1px solid #f6d3a8}
 td.nm{white-space:nowrap}
 .bctl{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:0 0 156px}
@@ -1522,7 +1523,7 @@ function renderAdmin() {
       draw();
     };
     tr.appendChild(el("th", {}, [allChk]));
-    ["#", "배송 상태", "접수시각", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
+    ["#", "배송 상태", "접수시각", "구분", "이름", "전화번호", "주소", "주문 도서", "견적서", "배송 요청사항", ""].forEach(function (h) {
       tr.appendChild(el("th", { text: h }));
     });
     var table = el("table");
@@ -1582,10 +1583,11 @@ function renderAdmin() {
       row.appendChild(el("td", { text: fmtDate(r.created_at) }));
       var fullAddr = ((r.addr || "") + (r.addr2 ? " " + r.addr2 : "")).trim();
       var ok = orderKind(r.memo);
-      var nameTd = el("td", { class: "nm" });
-      if (ok.kind) nameTd.appendChild(el("span", { class: "kb " + ok.kind, text: ok.kind === "org" ? "학교·기관" : "개인·연구회" }));
-      nameTd.appendChild(document.createTextNode(String(r.name || "")));
-      row.appendChild(nameTd);
+      var kindTd = el("td", { class: "nm" });
+      if (ok.kind) kindTd.appendChild(el("span", { class: "kb " + ok.kind, text: ok.kind === "org" ? "학교·기관" : "개인·연구회" }));
+      else kindTd.appendChild(el("span", { class: "kb none", text: "-" }));
+      row.appendChild(kindTd);
+      row.appendChild(el("td", { text: String(r.name || "") }));
       row.appendChild(el("td", { text: String(r.phone || "") }));
       row.appendChild(el("td", { class: "wr", text: fullAddr }));
       var bcell = el("td", { class: "wr" });
