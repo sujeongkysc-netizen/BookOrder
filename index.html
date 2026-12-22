@@ -119,6 +119,8 @@ td.wr{white-space:normal;min-width:220px}
 .pop .cfrow:last-child{border-bottom:0}
 .pop .cft{word-break:keep-all;flex:1}
 .pop .cfq{font-weight:800;white-space:nowrap;color:var(--ac)}
+.pop .cftot .cfamt{margin-top:6px;color:var(--ac)}
+.pop .cftot .cfnote{margin-top:4px;font-size:.82rem;font-weight:500;color:var(--mut)}
 .pop .cftot{font-weight:800;font-size:1.05rem;margin:0 0 16px;padding:12px;background:var(--soft);border-radius:10px}
 .pop .ghost{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
 .book .inc{margin-top:8px;font-size:.85rem;font-weight:700;color:var(--ac);background:#e8f0ff;border-radius:8px;padding:5px 10px;display:inline-block}
@@ -565,7 +567,12 @@ function showCart(onChange) {
         ]));
       });
       box.appendChild(list);
-      box.appendChild(el("div", { class: "cftot", text: "총 " + kinds.length + "종 / 부수 총합 " + cartTotal() + "부" }));
+      var tot = el("div", { class: "cftot" }, [el("div", { text: "총 " + kinds.length + "종 / 부수 총합 " + cartTotal() + "부" })]);
+      if (HAS_PRICE) {
+        tot.appendChild(el("div", { class: "cfamt", text: "정가 총 금액 " + money(cartAmount()) }));
+        tot.appendChild(el("div", { class: "cfnote", text: "실제 할인율은 견적서에서 확인 가능합니다." }));
+      }
+      box.appendChild(tot);
     }
     var done = el("button", { type: "button", text: "닫기" });
     done.onclick = close;
