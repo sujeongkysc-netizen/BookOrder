@@ -59,7 +59,8 @@ button:disabled{opacity:.5;cursor:default}
 .thumb.ph{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.3rem;color:var(--mut)}
 .binfo{flex:1;min-width:0}
 .btitle{font-weight:600;word-break:keep-all}
-.bmeta{font-size:.82rem;color:var(--mut)}
+.bmeta{font-size:.82rem;color:var(--mut);word-break:keep-all;overflow-wrap:normal}
+.bmeta .au{white-space:nowrap}
 .qty{display:flex;align-items:center;gap:6px}
 .qty button{padding:0;width:30px;height:30px;line-height:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);font-size:1rem}
 .qty input{width:52px;height:30px;padding:0 4px;text-align:center;font-weight:600;border-radius:8px}
@@ -808,7 +809,13 @@ function renderBooks() {
       info.appendChild(el("div", { class: "btitle", text: b.title }));
       var meta = el("div", { class: "bmeta" });
       if (b.category) meta.appendChild(el("span", { class: "tag", text: b.category }));
-      if (b.author) meta.appendChild(document.createTextNode(b.author));
+      if (b.author) {
+        b.author.split(/,\s*/).forEach(function (nm, i, arr) {
+          if (!nm) return;
+          meta.appendChild(el("span", { class: "au", text: nm + (i < arr.length - 1 ? "," : "") }));
+          if (i < arr.length - 1) meta.appendChild(document.createTextNode(" "));
+        });
+      }
       info.appendChild(meta);
       if (b.note) info.appendChild(el("div", { class: "bmeta", text: b.note }));
       var ya = el("a", { class: "y24b", href: yes24Book(b), target: "_blank", rel: "noopener noreferrer", text: "YES24에서 도서 정보 보기 ↗" });
