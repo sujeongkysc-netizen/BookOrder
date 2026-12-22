@@ -97,7 +97,8 @@ td.wr{white-space:normal;min-width:220px}
 .pop li{word-break:keep-all;background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:8px;line-height:1.55;font-size:.95rem}
 .pop .disc{font-weight:800;color:var(--ac);margin:0 0 14px;font-size:1.02rem;line-height:1.5;word-break:keep-all}
 .pop .sub{margin:-6px 0 16px;color:var(--mut);font-size:.92rem;line-height:1.5;word-break:keep-all}
-.pop .opt{margin-bottom:10px;padding:14px;font-size:1rem}
+.pop .optrow{display:flex;gap:10px;margin-bottom:16px}
+.pop .optrow .opt{flex:1;margin:0;padding:18px 8px;font-size:1rem;line-height:1.35;word-break:keep-all}
 .pop .opt{background:var(--soft);color:var(--tx);border:2px solid var(--bd)}
 .pop .opt.sel{background:#e8f0ff;color:var(--ac);border-color:var(--ac)}
 .pop .opt.sel::before{content:"✓ "}
@@ -1615,7 +1616,7 @@ function showTypePicker() {
   ov.appendChild(el("div", { class: "box" }, [
     el("h2", { text: "주문 유형을 선택해 주세요" }),
     el("p", { class: "sub", text: "학교, 도서관, 전문적학습공동체, 독서 모임 등은 단체 주문을 선택해 주세요." })
-  ].concat(btns, [el("div", { style: "height:6px" }), ok])));
+  ].concat([el("div", { class: "optrow" }, btns), ok])));
   document.body.appendChild(ov);
   btns[0].focus();
 }
